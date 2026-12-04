@@ -3859,6 +3859,7 @@ function netOnMsg(link,m){
     case 'o':if(!Net.host){state.tod=m.tod;Net.clkOff=m.clk-clock;Net.tr=m.tr;}break;
     case 'g':netGo(m.go);if(Net.host)netBroadcast(m,link);break;
     case 'jb':case 'jj':case 'jl':case 'jp':case 'je':case 'jt':coOnMsg(m);if(Net.host)netBroadcast(m,link);break;
+    case 'gf':if(m.to===Net.id)giftReceive(m);if(Net.host)netBroadcast(m,link);break;
     case 'w':Net.id=m.cid;netStatus('Connected to '+(m.name||'host'));break;
     case 'l':removeRemote(m.i);break;
   }
@@ -4033,8 +4034,10 @@ function netHtml(){
   }
   if(Net.code&&Net.mode!=='manual')h+=`<div class="item" style="cursor:default"><div class="t">Code <span class="sp"></span><span class="gold" style="user-select:text">${esc(Net.code)}</span></div>${Net.mode==='peer'&&Net.host?'<div class="r"><span class="s">Friends can open your link and join automatically.</span><span class="sp"></span><button class="sbtn" data-act="ncopy">Copy invite link</button></div>':''}</div>`;
   const rows=[`<div class="r"><b>${esc(Net.name)}</b> (you)${Net.host?' <span class="badge b2">host</span>':''}<span class="sp"></span><span class="s">${esc(curDef().name)}</span></div>`];
-  for(const R of remotes.values())rows.push(`<div class="r"><b>${esc(R.name)}</b><span class="sp"></span><span class="s">${esc(carById(R.carId).name)} · ${R.mode==='race'?'racing':'in city'}</span></div>`);
+  for(const R of remotes.values()){const armed=Net.giftArm&&Net.giftArm.id===R.id&&Date.now()-Net.giftArm.t<4000;
+    rows.push(`<div class="r"><b>${esc(R.name)}</b><span class="sp"></span><span class="s">${esc(carById(R.carId).name)} · ${R.mode==='race'?'racing':'in city'}</span><button class="sbtn ${armed?'gold':'ghost'}" data-act="gift" data-id="${esc(R.id)}">${armed?'Tap again to send':'🎁 Gift '+$m(Net.giftAmt)}</button></div>`);}
   h+=`<div class="item" style="cursor:default"><div class="t">Players (${rows.length})</div>${rows.join('')}</div>`;
+  h+=giftHtml();
   if(Net.connected){
     h+=`<div class="item" style="cursor:default"><div class="t">Race together</div><div class="s">Starts the event for everyone in the city. Class rules are waived for friends.</div>`+
       EVENTS.map(ev=>`<div class="r"><span>${esc(ev.name)}</span><span class="sp"></span><button class="sbtn" data-act="nrace" data-id="${ev.id}">Start</button></div>`).join('')+`</div>`;
@@ -4070,7 +4073,7 @@ $('pbody').addEventListener('input',e=>{
 
 
 /* ============ co-op jobs: friends join your pizza / taxi / courier / police job ============ */
-const Co={role:null,leaderId:null,members:new Set(),offers:{},out:{jb:null,jpq:[],jtq:[]},seq:0,lastOut:0,lastN:{},npcM:null,chefM:null,susM:null};
+const Co={role:null,leaderId:null,members:new Set(),offers:{},out:{jb:null,jpq:[],jtq:[],gfq:[]},seq:0,lastOut:0,lastN:{},npcM:null,chefM:null,susM:null};
 const nameOf=id=>{const R=remotes.get(id);return R&&R.name?R.name:'A friend';};
 function coTeamCount(){
   if(Co.role==='leader')return 1+Co.members.size;
@@ -4092,7 +4095,7 @@ function coSend(msg){
 }
 function jtoast(text,cls){toast(text,cls);if(Co.role==='leader')coSend({t:'jt',x:text});}
 function coPresence(){
-  return {jb:Co.role==='leader'?Co.out.jb:null,jj:Co.role==='joiner'?Co.leaderId:null,jpq:Co.out.jpq.slice(-6),jtq:Co.out.jtq.slice(-6)};
+  return {jb:Co.role==='leader'?Co.out.jb:null,jj:Co.role==='joiner'?Co.leaderId:null,jpq:Co.out.jpq.slice(-6),jtq:Co.out.jtq.slice(-6),gfq:Co.out.gfq.slice(-6)};
 }
 function coBuild(J){
   const n=J.npc&&!J.npc.dead?J.npc:null,S=J.suspect;
@@ -4243,6 +4246,7 @@ function coOnPeer(id,pr){
     else if(!inJob&&Co.members.has(id)){Co.members.delete(id);toast(nameOf(id)+' left your job','');}
   }
   if(Array.isArray(pr.jpq))for(const e of pr.jpq){if(e&&e.to===Net.id&&(Co.lastN['p'+id]||0)<e.n){Co.lastN['p'+id]=e.n;coCredit(e.amt,e.msg);}}
+  if(Array.isArray(pr.gfq))for(const e of pr.gfq){if(e&&e.to===Net.id&&(Co.lastN['g'+id]||0)<e.n){Co.lastN['g'+id]=e.n;giftReceive(e);}}
   if(Array.isArray(pr.jtq)&&Co.role==='joiner'&&Co.leaderId===id)for(const e of pr.jtq){if(e&&(Co.lastN['t'+id]||0)<e.n){Co.lastN['t'+id]=e.n;toast(e.x,'');}}
 }
 function coOffersHtml(){
@@ -4260,7 +4264,45 @@ function coOffersHtml(){
   }
   return h;
 }
+const GIFT_CHIPS=[1000,10000,50000,100000,500000,1000000];
+Net.giftAmt=10000;Net.giftArm=null;
+function giftHtml(){
+  if(!remotes.size)return '';
+  const cur=Net.giftAmt;
+  const chips=GIFT_CHIPS.map(v=>`<button class="sbtn ${cur===v?'':'ghost'}" data-act="gamt" data-id="${v}">${$m(v)}</button>`).join('');
+  return `<div class="item" style="cursor:default"><div class="t">🎁 Gift money</div><div class="s">Your balance: <span class="gold">${$m(save.money)}</span>. Pick an amount, then press Gift next to a player and tap again to confirm.</div><div class="r">${chips}</div><div class="r"><input class="inp" data-in="giftAmt" inputmode="numeric" placeholder="or type an amount" value="${esc(Net.ui.giftAmt||'')}"><button class="sbtn ghost" data-act="gcustom">Use</button></div></div>`;
+}
+function coSendGift(id,amt){
+  if(Net.mode==='room')Co.out.gfq.push({n:++Co.seq,to:id,amt,from:Net.name});
+  else if(Net.links&&Net.links.size)netBroadcast({t:'gf',to:id,amt,from:Net.name});
+}
+function giftMoney(id){
+  const R=remotes.get(id),amt=Math.floor(Net.giftAmt);
+  if(!Net.mode||!Net.connected||!R){toast('That player is not connected','bad');return;}
+  if(!(amt>=100)){toast('Pick an amount of at least $100','bad');return;}
+  if(amt>save.money){toast('You do not have that much money','bad');return;}
+  const now=Date.now();
+  if(!Net.giftArm||Net.giftArm.id!==id||Net.giftArm.amt!==amt||now-Net.giftArm.t>4000){
+    Net.giftArm={id,amt,t:now};renderPhone();
+    setTimeout(()=>{if(Net.giftArm&&Date.now()-Net.giftArm.t>=4000){Net.giftArm=null;if(state.phone&&state.tab==='net')renderPhone();}},4100);
+    return;
+  }
+  Net.giftArm=null;
+  save.money-=amt;save.gifted=(save.gifted||0)+amt;persist();
+  coSendGift(id,amt);
+  toast('Gifted '+$m(amt)+' to '+R.name,'gold');beep(988,.12);renderPhone();
+}
+function giftReceive(m){
+  const amt=Math.floor(Number(m.amt));
+  if(!(amt>=100&&amt<=1e9))return;
+  save.money+=amt;save.giftsIn=(save.giftsIn||0)+amt;persist();
+  toast((m.from?String(m.from).slice(0,16):'A friend')+' gifted you '+$m(amt)+'!','gold');beep(988,.12);beep(1318,.12);
+  if(state.phone&&state.tab==='net')renderPhone();
+}
 function coAct(act,id){
+  if(act==='gift'){giftMoney(id);return true;}
+  if(act==='gamt'){Net.giftAmt=+id;Net.giftArm=null;renderPhone();return true;}
+  if(act==='gcustom'){const v=parseInt(String(Net.ui.giftAmt||'').replace(/[^0-9]/g,''),10);if(v>=100){Net.giftAmt=Math.min(v,1e9);Net.giftArm=null;}else toast('Type an amount of at least $100','bad');renderPhone();return true;}
   if(act==='cjoin'){coJoin(id);return true;}
   return false;
 }
