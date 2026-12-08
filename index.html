@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Apex Horizon: Open City</title>
-<meta name="description" content="A free 3D open-world racing game in your browser: city, countryside, harbor, races and online multiplayer.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -212,7 +210,7 @@ textarea.inp{width:100%;resize:vertical;font:16px/1.3 ui-monospace,monospace}
     <div class="pnl">
       <div class="ptop">
         <div class="tabs" id="tabs">
-          <button data-t="events" class="sel">Events</button><button data-t="shop">Dealership</button><button data-t="garage">Garage</button><button data-t="jobs">Jobs</button><button data-t="drag">Drag</button><button data-t="net">Online</button>
+          <button data-t="events" class="sel">Events</button><button data-t="shop">Dealership</button><button data-t="garage">Garage</button><button data-t="jobs">Jobs</button><button data-t="drag">Drag</button><button data-t="net">Online</button><button data-t="owner">Owner</button>
         </div>
         <div class="pmoney" id="pmoney"></div>
         <button class="xbtn" id="pclose" aria-label="Close">✕</button>
@@ -253,10 +251,7 @@ textarea.inp{width:100%;resize:vertical;font:16px/1.3 ui-monospace,monospace}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
-<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"><\/script>');</script>
-<noscript><p style="color:#fff;font:16px sans-serif;padding:20px">This game needs JavaScript enabled.</p></noscript>
 <script>
 (function(){
 'use strict';
@@ -2741,7 +2736,7 @@ function updateHud(dt){
   const D=state.drift;$('driftbox').classList.toggle('hidden',!D.active);if(D.active)$('driftv').textContent=Math.round(D.cur);
   state.boardT+=dt;
   if(state.mode==='roam'){
-    const mny=Math.floor(save.money);if(mny!==lastMoney){lastMoney=mny;$('money').textContent=$m(mny);}
+    const mny=Math.floor(save.money);if(mny!==lastMoney){lastMoney=mny;$('money').textContent=Owner.inf?'$∞':$m(mny);}
     if(state.boardT>.25){state.boardT=0;
       {const jb=$('jobbox');const jh=jobHud();jb.innerHTML=jh;jb.classList.toggle('hidden',!jh);}
       $('carName').textContent=c.def.name+'  ·  Class '+CLS[c.def.cls]+'  ·  '+todStr();
@@ -2812,6 +2807,8 @@ function renderPhone(){
       <div class="r"><span class="gold">${d.price?$m(d.price):'Free'}</span><span class="sp"></span>
       ${owned?'<span class="good">Owned</span>':`<button class="sbtn gold" data-act="buy" data-id="${d.id}" ${can?'':'disabled'}>Buy</button>`}</div></div>`;
     });
+  }else if(state.tab==='owner'){
+    h+=ownerHtml();
   }else if(state.tab==='drag'){
     h+=dragHtml();
   }else if(state.tab==='jobs'){
@@ -2834,7 +2831,7 @@ function renderPhone(){
 }
 function setTab(t){
   state.tab=t;
-  if(t==='events'||t==='net'||t==='jobs'||t==='drag')hidePreview();
+  if(t==='events'||t==='net'||t==='jobs'||t==='drag'||t==='owner')hidePreview();
   else if(t==='shop'){showPreview(state.prevId&&!save.owned.some(o=>o.id===state.prevId)?state.prevId:CARS.slice().sort((a,b)=>a.price-b.price).find(d=>!save.owned.some(o=>o.id===d.id))?.id||'apex',state.pcol);}
   else{state.gi=save.cur;showPreview(curOwned().id,COLORS[curOwned().color]);}
   renderPhone();
@@ -2978,6 +2975,7 @@ const STEP=1/120;let acc=0,last=performance.now(),clock=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,(now-last)/1000);last=now;clock+=dt;
+  if(Owner.on&&Owner.inf&&save.money<1e9)save.money=1e9;
   safe('time',()=>{if(Net.mode==='room'){state.tod=(14.5+Date.now()/1000/90)%24;Net.clkOff=Date.now()/1000-clock;}else if(!state.phone)state.tod=(state.tod+dt/90)%24;applyTimeOfDay(state.tod);applyEnvFx();});
   const live=!state.paused&&!state.phone;
   if(live&&(state.mode==='roam'||state.mode==='race'||state.mode==='drag')){
@@ -4300,10 +4298,70 @@ function giftReceive(m){
   if(state.phone&&state.tab==='net')renderPhone();
 }
 function coAct(act,id){
+  if(ownerAct(act,id))return true;
   if(act==='gift'){giftMoney(id);return true;}
   if(act==='gamt'){Net.giftAmt=+id;Net.giftArm=null;renderPhone();return true;}
   if(act==='gcustom'){const v=parseInt(String(Net.ui.giftAmt||'').replace(/[^0-9]/g,''),10);if(v>=100){Net.giftAmt=Math.min(v,1e9);Net.giftArm=null;}else toast('Type an amount of at least $100','bad');renderPhone();return true;}
   if(act==='cjoin'){coJoin(id);return true;}
+  return false;
+}
+
+function sha256(msg){
+  const utf=unescape(encodeURIComponent(msg));
+  const K=[],H0=[];let pc=0;
+  for(let n=2;pc<64;n++){let p=true;for(let d=2;d*d<=n;d++)if(n%d===0){p=false;break;}if(p){K.push((Math.cbrt(n)%1)*4294967296|0);if(pc<8)H0.push((Math.sqrt(n)%1)*4294967296|0);pc++;}}
+  let h=H0.slice();const l=utf.length,words=[];
+  for(let i=0;i<l;i++)words[i>>2]|=utf.charCodeAt(i)<<(24-(i%4)*8);
+  words[l>>2]|=0x80<<(24-(l%4)*8);
+  words[(((l+8)>>6)<<4)+15]=l*8;
+  for(let j=0;j<words.length;j+=16){
+    const w=new Array(64);let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],hh=h[7];
+    for(let i=0;i<64;i++){
+      if(i<16)w[i]=words[j+i]|0;
+      else{const g0=w[i-15],g1=w[i-2];
+        const s0=((g0>>>7)|(g0<<25))^((g0>>>18)|(g0<<14))^(g0>>>3);
+        const s1=((g1>>>17)|(g1<<15))^((g1>>>19)|(g1<<13))^(g1>>>10);
+        w[i]=(w[i-16]+s0+w[i-7]+s1)|0;}
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7));
+      const ch=(e&f)^(~e&g),t1=(hh+S1+ch+K[i]+w[i])|0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10));
+      const maj=(a&b)^(a&c)^(b&c),t2=(S0+maj)|0;
+      hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0;
+    }
+    h=[(h[0]+a)|0,(h[1]+b)|0,(h[2]+c)|0,(h[3]+d)|0,(h[4]+e)|0,(h[5]+f)|0,(h[6]+g)|0,(h[7]+hh)|0];
+  }
+  return h.map(v=>('00000000'+(v>>>0).toString(16)).slice(-8)).join('');
+}
+
+/* ============ owner mode: password-protected money tools ============ */
+const OWNER_DEFAULT_HASH='e0ddd2891296853ac44ce4adcd17ed48e0c16e727fb6b2fb8548ad879e6ba86c';
+const Owner={on:false,inf:false,wrong:0,lockUntil:0};
+function ownerStoredHash(){try{return localStorage.getItem('apexOwnerHash')||OWNER_DEFAULT_HASH;}catch(e){return OWNER_DEFAULT_HASH;}}
+function ownerTry(pw){
+  if(Date.now()<Owner.lockUntil){toast('Too many attempts. Wait a few seconds.','bad');return false;}
+  if(sha256('apex-owner:'+String(pw||''))===ownerStoredHash()){Owner.on=true;Owner.wrong=0;toast('Owner mode unlocked','gold');beep(988,.12);return true;}
+  Owner.wrong++;if(Owner.wrong>=3){Owner.lockUntil=Date.now()+15000;Owner.wrong=0;}
+  toast('Wrong password','bad');return false;
+}
+function ownerHtml(){
+  if(!Owner.on)return `<div class="item" style="cursor:default"><div class="t">🔑 Owner</div><div class="s">Enter the owner password to unlock the money tools.</div><div class="r"><input class="inp" type="password" data-in="ownerPw" placeholder="owner password" autocomplete="off" value=""><button class="sbtn" data-act="oun">Unlock</button></div></div>`;
+  const add=[100000,1000000,100000000].map(v=>`<button class="sbtn ghost" data-act="oadd" data-id="${v}">+${$m(v)}</button>`).join('');
+  return `<div class="item" style="cursor:default"><div class="t">🔑 Owner mode<span class="sp"></span><span class="good">unlocked</span></div>
+    <div class="r"><span>Infinite coins</span><span class="sp"></span><button class="sbtn ${Owner.inf?'gold':'ghost'}" data-act="oinf">${Owner.inf?'On':'Off'}</button></div>
+    <div class="s">While on, your balance is kept at $1,000,000,000 or more.</div>
+    <div class="r">${add}</div>
+    <div class="r"><input class="inp" type="password" data-in="ownerNew" placeholder="new owner password (6+ characters)" autocomplete="off" value=""><button class="sbtn ghost" data-act="opw">Change</button></div>
+    <div class="s">A changed password is stored on this device only.</div>
+    <div class="r"><span class="sp"></span><button class="sbtn ghost" data-act="olock">Lock owner mode</button></div></div>`;
+}
+function ownerAct(act,id){
+  if(act==='oun'){ownerTry(Net.ui.ownerPw);Net.ui.ownerPw='';renderPhone();return true;}
+  if(!act||act.charAt(0)!=='o')return false;
+  if(act==='olock'){Owner.on=false;Owner.inf=false;lastMoney=-1;toast('Owner mode locked','');renderPhone();return true;}
+  if(!Owner.on)return act==='oinf'||act==='oadd'||act==='opw';
+  if(act==='oinf'){Owner.inf=!Owner.inf;if(Owner.inf&&save.money<1e9)save.money=1e9;lastMoney=-1;toast('Infinite coins '+(Owner.inf?'on':'off'),'gold');persist();renderPhone();return true;}
+  if(act==='oadd'){const v=Math.floor(+id);if(v>0){save.money=Math.min(9e15,save.money+v);lastMoney=-1;persist();toast('Added '+$m(v),'gold');}renderPhone();return true;}
+  if(act==='opw'){const np=String(Net.ui.ownerNew||'');if(np.length<6){toast('Use at least 6 characters','bad');}else{try{localStorage.setItem('apexOwnerHash',sha256('apex-owner:'+np));toast('Owner password changed on this device','good');}catch(e){toast('Could not save the new password','bad');}Net.ui.ownerNew='';}renderPhone();return true;}
   return false;
 }
 
