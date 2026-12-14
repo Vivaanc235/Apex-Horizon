@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Apex Horizon: Open City</title>
+<meta name="description" content="A free 3D open-world racing game in your browser: city, countryside, harbor, races and online multiplayer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -147,7 +149,7 @@ tr.me td{background:rgba(43,196,255,.22)}
 .sbtn.gold{background:var(--gold);color:#201600}
 .sbtn:disabled{opacity:.35;cursor:not-allowed}
 .badge{display:inline-block;font:800 12px var(--ui);padding:1px 7px;border-radius:3px;color:#04121a}
-.b0{background:#9aa6b8}.b1{background:#6fd68f}.b2{background:#4cc3ff}.b3{background:#b98aff}.b4{background:#ffb04a}.b5{background:#ff5d6e}
+.b0{background:#9aa6b8}.b1{background:#6fd68f}.b2{background:#4cc3ff}.b3{background:#b98aff}.b4{background:#ffb04a}.b5{background:#ff8a3d}.b6{background:#ff5d6e}.b7{background:#d94cff}
 .bars{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;font-size:12px;color:var(--dim);margin-top:6px}
 .bars .b{height:5px;background:rgba(255,255,255,.1);border-radius:3px;align-self:center;overflow:hidden}
 .bars .b i{display:block;height:100%;background:var(--accent)}
@@ -254,7 +256,10 @@ textarea.inp{width:100%;resize:vertical;font:16px/1.3 ui-monospace,monospace}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"><\/script>');</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.2/peerjs.min.js"></script>
+<script>window.Peer||document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"><\/script>');</script>
+<noscript><p style="color:#fff;font:16px sans-serif;padding:20px">This game needs JavaScript enabled.</p></noscript>
 <script>
 (function(){
 'use strict';
@@ -277,9 +282,10 @@ try{const s=localStorage.getItem('apexcity1');if(s){const o=JSON.parse(s);if(o&&
 function persist(){try{localStorage.setItem('apexcity1',JSON.stringify(save));}catch(e){}}
 
 /* ============ data ============ */
-const CLS=['D','C','B','A','S','X'];
+const CLS=['D','C','B','A','S2','S1','R','X'];
 const COLORS=['#e63946','#2f80ff','#ffcf3f','#2fcf7a','#f1f3f6','#8b5cf6','#ff8a1f','#1b1e25'];
 const BODY={
+ f1    :{L:5.6,W:2.0,g:.06,tail:.95,deck:.9,belt:.8,hood:.6,nose:.5,roof:1.0,cr0:-2.4,cr1:-1.6,cf1:.4,cf0:1.0,wr:.35,tw:.4,zf:1.75,zr:-1.75},
  hatch :{L:3.95,W:1.74,g:.2 ,tail:1.0 ,deck:1.02,belt:.96,hood:.9 ,nose:.76,roof:1.43,cr0:-1.72,cr1:-1.55,cf1:.18,cf0:.82,wr:.31 ,tw:.22,zf:1.15,zr:-1.15},
  coupe :{L:4.3 ,W:1.82,g:.19,tail:.98,deck:1.0 ,belt:.94,hood:.88,nose:.72,roof:1.29,cr0:-1.4 ,cr1:-.8  ,cf1:.1 ,cf0:.86,wr:.335,tw:.25,zf:1.3 ,zr:-1.3},
  sedan :{L:4.7 ,W:1.84,g:.2 ,tail:1.0 ,deck:1.04,belt:.98,hood:.94,nose:.78,roof:1.44,cr0:-1.4 ,cr1:-.95 ,cf1:.35,cf0:1.08,wr:.34 ,tw:.25,zf:1.45,zr:-1.4},
@@ -298,233 +304,447 @@ const BODY={
  classic:{L:4.4,W:1.7 ,g:.2 ,tail:.95,deck:.96 ,belt:.92,hood:.86,nose:.74,roof:1.28,cr0:-1.2 ,cr1:-.75 ,cf1:-.05,cf0:.7 ,wr:.33 ,tw:.2 ,zf:1.3 ,zr:-1.3}
 };
 const CARS=[
- {"id": "n_2cv", "name": "Citroën 2CV", "desc": "Soft, slow and utterly charming.", "cls": 0, "price": 10000, "body": "classic", "power": 6.0, "vred": 31.8, "grip": 0.95, "drag": 0.00054, "snd": 1.6},
+ {"id": "n_2cv", "name": "Citroën 2CV", "desc": "Soft, slow and utterly charming.", "cls": 0, "price": 10000, "body": "classic", "power": 6, "vred": 31.8, "grip": 0.95, "drag": 0.00054, "snd": 1.6},
  {"id": "n_beetle", "name": "Volkswagen Beetle", "desc": "Air-cooled icon with a wide grin.", "cls": 0, "price": 10500, "body": "classic", "power": 6.1, "vred": 34.5, "grip": 0.98, "drag": 0.00054, "snd": 1.4},
- {"id": "n_duster", "name": "Dacia Duster", "desc": "Cheap, tough and cheerful.", "cls": 0, "price": 11000, "body": "jeep", "power": 7.2, "vred": 47.0, "grip": 1.08, "drag": 0.000548, "snd": 0.8},
+ {"id": "m_fortwo", "name": "Smart ForTwo", "desc": "Parks anywhere.", "cls": 0, "price": 11000, "body": "kei", "power": 6.6, "vred": 41.5, "grip": 1.05, "drag": 0.00052, "snd": 1.4},
+ {"id": "m_mirage", "name": "Mitsubishi Mirage", "desc": "Cheap and cheerful.", "cls": 0, "price": 11000, "body": "hatch", "power": 6.8, "vred": 47, "grip": 1.1, "drag": 0.00048, "snd": 1.15},
+ {"id": "m_twingo", "name": "Renault Twingo", "desc": "Rear-engined city car.", "cls": 0, "price": 11000, "body": "kei", "power": 6.6, "vred": 45.8, "grip": 1.1, "drag": 0.00052, "snd": 1.4},
+ {"id": "n_duster", "name": "Dacia Duster", "desc": "Cheap, tough and cheerful.", "cls": 0, "price": 11000, "body": "jeep", "power": 7.2, "vred": 47, "grip": 1.08, "drag": 0.000548, "snd": 0.8},
  {"id": "n_fiat500", "name": "Fiat 500", "desc": "Cute little city runabout.", "cls": 0, "price": 11000, "body": "kei", "power": 6.5, "vred": 44.3, "grip": 1.12, "drag": 0.00052, "snd": 1.4},
  {"id": "n_i10", "name": "Hyundai i10", "desc": "Tiny and tidy.", "cls": 0, "price": 11000, "body": "kei", "power": 6.5, "vred": 44.3, "grip": 1.12, "drag": 0.00052, "snd": 1.4},
- {"id": "n_picanto", "name": "Kia Picanto", "desc": "Bright little city car.", "cls": 0, "price": 11000, "body": "kei", "power": 6.5, "vred": 43.0, "grip": 1.12, "drag": 0.00052, "snd": 1.4},
- {"id": "n_micra", "name": "Nissan Micra", "desc": "Small hatch for small streets.", "cls": 0, "price": 12000, "body": "hatch", "power": 6.8, "vred": 47.0, "grip": 1.14, "drag": 0.00048, "snd": 1.15},
+ {"id": "n_picanto", "name": "Kia Picanto", "desc": "Bright little city car.", "cls": 0, "price": 11000, "body": "kei", "power": 6.5, "vred": 43, "grip": 1.12, "drag": 0.00052, "snd": 1.4},
+ {"id": "n_micra", "name": "Nissan Micra", "desc": "Small hatch for small streets.", "cls": 0, "price": 12000, "body": "hatch", "power": 6.8, "vred": 47, "grip": 1.14, "drag": 0.00048, "snd": 1.15},
+ {"id": "m_fiesta", "name": "Ford Fiesta", "desc": "A supermini that likes corners.", "cls": 0, "price": 12500, "body": "hatch", "power": 7.2, "vred": 49.8, "grip": 1.15, "drag": 0.00048, "snd": 1.15},
+ {"id": "m_transit", "name": "Ford Transit", "desc": "The delivery workhorse.", "cls": 0, "price": 12500, "body": "van", "power": 6.6, "vred": 44.3, "grip": 1, "drag": 0.000548, "snd": 0.75},
  {"id": "n_yaris", "name": "Toyota Yaris", "desc": "Reliable, frugal and easy to park.", "cls": 0, "price": 12500, "body": "hatch", "power": 7.1, "vred": 48.5, "grip": 1.16, "drag": 0.00048, "snd": 1.15},
  {"id": "pico", "name": "Suzuki Alto", "desc": "Tiny kei car. Zippy in town, hopeless at speed.", "cls": 0, "price": 12500, "body": "kei", "power": 6.5, "vred": 38.8, "grip": 1.15, "drag": 0.00052, "snd": 1.4},
+ {"id": "m_fit", "name": "Honda Fit", "desc": "Magic-seat practicality, cheerful engine.", "cls": 0, "price": 13500, "body": "hatch", "power": 7.3, "vred": 51.3, "grip": 1.16, "drag": 0.00048, "snd": 1.15},
+ {"id": "m_sprinter", "name": "Mercedes-Benz Sprinter", "desc": "Big van, big loads.", "cls": 0, "price": 13500, "body": "van", "power": 6.5, "vred": 41.5, "grip": 1, "drag": 0.000583, "snd": 0.75},
  {"id": "n_prius", "name": "Toyota Prius", "desc": "Hybrid hatch. Wins on fuel, not on speed.", "cls": 0, "price": 13500, "body": "hatch", "power": 7.2, "vred": 49.8, "grip": 1.14, "drag": 0.00048, "snd": 1.15},
  {"id": "dune", "name": "Suzuki Jimny", "desc": "Boxy little off-roader.", "cls": 0, "price": 14000, "body": "jeep", "power": 6.6, "vred": 40.3, "grip": 1.1, "drag": 0.00062, "snd": 0.8},
+ {"id": "m_buzz", "name": "Volkswagen ID. Buzz", "desc": "Electric hippie-bus revival.", "cls": 0, "price": 14000, "body": "van", "power": 7.4, "vred": 40.3, "grip": 1.04, "drag": 0.00066, "snd": 2.1, "elec": true},
+ {"id": "m_pajero", "name": "Mitsubishi Pajero", "desc": "Desert rally winner.", "cls": 0, "price": 14000, "body": "jeep", "power": 7.1, "vred": 49.8, "grip": 1.1, "drag": 0.000484, "snd": 0.8},
  {"id": "n_clio", "name": "Renault Clio", "desc": "French supermini with some flair.", "cls": 0, "price": 14000, "body": "hatch", "power": 7.3, "vred": 51.3, "grip": 1.18, "drag": 0.00048, "snd": 1.15},
  {"id": "rhino", "name": "Toyota Hilux", "desc": "Tough pickup that never quits.", "cls": 0, "price": 14000, "body": "pickup", "power": 7.3, "vred": 48.5, "grip": 1.1, "drag": 0.00053, "snd": 0.65},
  {"id": "n_polo", "name": "Volkswagen Polo", "desc": "Grown-up small hatch.", "cls": 0, "price": 14500, "body": "hatch", "power": 7.4, "vred": 52.8, "grip": 1.18, "drag": 0.00048, "snd": 1.15},
- {"id": "n_corolla", "name": "Toyota Corolla", "desc": "The world's sensible choice.", "cls": 0, "price": 15500, "body": "sedan", "power": 7.4, "vred": 52.8, "grip": 1.18, "drag": 0.00046, "snd": 1.0},
+ {"id": "m_mazda2", "name": "Mazda 2", "desc": "Small, light and nicely balanced.", "cls": 0, "price": 15000, "body": "hatch", "power": 7.6, "vred": 52.8, "grip": 1.18, "drag": 0.00048, "snd": 1.15},
+ {"id": "m_qashqai", "name": "Nissan Qashqai", "desc": "Crossover pioneer.", "cls": 0, "price": 15500, "body": "suv", "power": 7.6, "vred": 52.8, "grip": 1.14, "drag": 0.000512, "snd": 0.8},
+ {"id": "n_corolla", "name": "Toyota Corolla", "desc": "The world's sensible choice.", "cls": 0, "price": 15500, "body": "sedan", "power": 7.4, "vred": 52.8, "grip": 1.18, "drag": 0.00046, "snd": 1},
  {"id": "scout", "name": "Volkswagen Transporter", "desc": "Classic panel van, surprisingly nippy.", "cls": 0, "price": 15500, "body": "van", "power": 7.6, "vred": 52.8, "grip": 1.1, "drag": 0.000515, "snd": 0.75},
+ {"id": "m_rav4", "name": "Toyota RAV4", "desc": "Family crossover.", "cls": 0, "price": 16000, "body": "suv", "power": 7.8, "vred": 49.8, "grip": 1.12, "drag": 0.000545, "snd": 0.8},
  {"id": "nomad", "name": "Ford Ranger", "desc": "Double-cab truck built to haul.", "cls": 0, "price": 16000, "body": "pickup", "power": 7.8, "vred": 49.8, "grip": 1.12, "drag": 0.000564, "snd": 0.7},
  {"id": "sprout", "name": "Nissan Leaf", "desc": "Quiet little electric hatch.", "cls": 0, "price": 16500, "body": "hatch", "power": 8.3, "vred": 39.8, "grip": 1.2, "drag": 0.00048, "snd": 2.1, "elec": true},
+ {"id": "m_colorado", "name": "Chevrolet Colorado ZR2", "desc": "Off-road pickup.", "cls": 0, "price": 17000, "body": "pickup", "power": 8.3, "vred": 47, "grip": 1.14, "drag": 0.0006, "snd": 0.75},
+ {"id": "m_gladiator", "name": "Jeep Gladiator", "desc": "Wrangler with a bed.", "cls": 0, "price": 17000, "body": "pickup", "power": 8.5, "vred": 44.3, "grip": 1.14, "drag": 0.0006, "snd": 0.75},
  {"id": "n_beetlebug", "name": "Volkswagen Golf Mk1 GTI", "desc": "The original hot hatch.", "cls": 0, "price": 17000, "body": "classic", "power": 7.8, "vred": 49.8, "grip": 1.18, "drag": 0.00054, "snd": 1.1},
+ {"id": "m_silverado", "name": "Chevrolet Silverado", "desc": "Full-size American truck.", "cls": 0, "price": 17500, "body": "pickup", "power": 8.5, "vred": 47, "grip": 1.12, "drag": 0.0006, "snd": 0.7},
+ {"id": "m_f250", "name": "Ford F-250 Super Duty", "desc": "Heavy-duty hauler.", "cls": 0, "price": 18000, "body": "pickup", "power": 8.3, "vred": 47, "grip": 1.04, "drag": 0.0006, "snd": 0.7},
+ {"id": "m_na", "name": "Mazda MX-5 NA", "desc": "The original Miata.", "cls": 0, "price": 19000, "body": "roadster", "power": 7.9, "vred": 52.8, "grip": 1.3, "drag": 0.00046, "snd": 1.1},
+ {"id": "m_tahoe", "name": "Chevrolet Tahoe", "desc": "Big family SUV.", "cls": 0, "price": 19000, "body": "suv", "power": 8.8, "vred": 49.8, "grip": 1.12, "drag": 0.00058, "snd": 0.7},
+ {"id": "m_belair", "name": "Chevrolet Bel Air 1957", "desc": "Chrome and fins.", "cls": 0, "price": 19500, "body": "classic", "power": 7.1, "vred": 44.3, "grip": 1.02, "drag": 0.00054, "snd": 0.7},
+ {"id": "m_capri", "name": "Ford Capri", "desc": "The car you always promised yourself.", "cls": 0, "price": 19500, "body": "classic", "power": 8, "vred": 55.5, "grip": 1.2, "drag": 0.000508, "snd": 0.9},
+ {"id": "m_cx5", "name": "Mazda CX-5", "desc": "Driver-friendly SUV.", "cls": 0, "price": 19500, "body": "suv", "power": 8, "vred": 55.5, "grip": 1.2, "drag": 0.000482, "snd": 0.8},
  {"id": "n_ae86", "name": "Toyota AE86 Trueno", "desc": "Drift legend. Light, rear-drive, no frills.", "cls": 0, "price": 19500, "body": "classic", "power": 7.8, "vred": 52.8, "grip": 1.2, "drag": 0.000508, "snd": 1.2, "stripes": "#f4f4f2"},
  {"id": "pony", "name": "Datsun 240Z", "desc": "Classic coupe with chrome and soul.", "cls": 0, "price": 20000, "body": "classic", "power": 8.3, "vred": 55.5, "grip": 1.18, "drag": 0.000508, "snd": 0.8, "rim": "gold"},
+ {"id": "m_ranger_rap", "name": "Ford Ranger Raptor", "desc": "Desert-ready pickup.", "cls": 0, "price": 20500, "body": "pickup", "power": 8.3, "vred": 49.8, "grip": 1.18, "drag": 0.0006, "snd": 0.75, "turbo": true},
  {"id": "n_bronco", "name": "Ford Bronco", "desc": "Retro off-roader reborn.", "cls": 0, "price": 20500, "body": "jeep", "power": 8.8, "vred": 49.8, "grip": 1.2, "drag": 0.00062, "snd": 0.8},
  {"id": "n_focus", "name": "Ford Focus", "desc": "Playful chassis, everyday practicality.", "cls": 0, "price": 20500, "body": "hatch", "power": 7.9, "vred": 56.8, "grip": 1.26, "drag": 0.00048, "snd": 1.15},
  {"id": "n_civic", "name": "Honda Civic", "desc": "Sharp handling, honest engine.", "cls": 0, "price": 21000, "body": "hatch", "power": 8.2, "vred": 55.5, "grip": 1.26, "drag": 0.00048, "snd": 1.15},
  {"id": "n_defender", "name": "Land Rover Defender", "desc": "Go anywhere, again.", "cls": 0, "price": 21000, "body": "jeep", "power": 8.3, "vred": 52.8, "grip": 1.18, "drag": 0.000548, "snd": 0.8},
- {"id": "n_mazda3", "name": "Mazda 3", "desc": "Stylish and fun for the money.", "cls": 0, "price": 21000, "body": "hatch", "power": 8.0, "vred": 58.3, "grip": 1.26, "drag": 0.000451, "snd": 1.15},
+ {"id": "n_mazda3", "name": "Mazda 3", "desc": "Stylish and fun for the money.", "cls": 0, "price": 21000, "body": "hatch", "power": 8, "vred": 58.3, "grip": 1.26, "drag": 0.000451, "snd": 1.15},
  {"id": "n_dmc", "name": "DeLorean DMC-12", "desc": "Stainless steel time machine.", "cls": 0, "price": 22000, "body": "classic", "power": 7.9, "vred": 48.5, "grip": 1.08, "drag": 0.00054, "snd": 0.9},
  {"id": "n_lc200", "name": "Toyota Land Cruiser", "desc": "Unstoppable off-roader.", "cls": 0, "price": 22000, "body": "jeep", "power": 8.3, "vred": 49.8, "grip": 1.18, "drag": 0.000583, "snd": 0.7},
  {"id": "n_swift", "name": "Suzuki Swift Sport", "desc": "Light, lively and loud for its size.", "cls": 0, "price": 22000, "body": "hatch", "power": 8.3, "vred": 58.3, "grip": 1.3, "drag": 0.00048, "snd": 1.15, "spoiler": "lip"},
- {"id": "torrent", "name": "Jeep Wrangler Rubicon", "desc": "Capable four-by-four with real grip.", "cls": 0, "price": 22000, "body": "jeep", "power": 8.5, "vred": 49.0, "grip": 1.36, "drag": 0.00062, "snd": 0.8},
+ {"id": "torrent", "name": "Jeep Wrangler Rubicon", "desc": "Capable four-by-four with real grip.", "cls": 0, "price": 22000, "body": "jeep", "power": 8.5, "vred": 49, "grip": 1.36, "drag": 0.00062, "snd": 0.8},
+ {"id": "m_356", "name": "Porsche 356 Speedster", "desc": "Where it all began.", "cls": 0, "price": 22500, "body": "classic", "power": 6.9, "vred": 44.3, "grip": 1.04, "drag": 0.00054, "snd": 0.9},
+ {"id": "m_impala67", "name": "Chevrolet Impala 1967", "desc": "Full-size cruiser.", "cls": 0, "price": 23000, "body": "classic", "power": 8.4, "vred": 55.5, "grip": 1.1, "drag": 0.000508, "snd": 0.65},
  {"id": "n_abarth", "name": "Abarth 595", "desc": "Tiny turbo with an angry exhaust.", "cls": 0, "price": 24500, "body": "hatch", "power": 8.6, "vred": 58.3, "grip": 1.3, "drag": 0.00048, "snd": 1.4, "spoiler": "lip", "turbo": true},
  {"id": "fable", "name": "Skoda Octavia Combi", "desc": "Roomy wagon with a willing engine.", "cls": 0, "price": 26000, "body": "wagon", "power": 8.6, "vred": 62.3, "grip": 1.28, "drag": 0.000451, "snd": 1},
+ {"id": "m_s13", "name": "Nissan Silvia S13", "desc": "Drift-scene icon.", "cls": 0, "price": 26500, "body": "classic", "power": 8.8, "vred": 59.5, "grip": 1.3, "drag": 0.000508, "snd": 0.9, "spoiler": "lip", "turbo": true},
+ {"id": "m_golfgtd", "name": "Volkswagen Golf GTD", "desc": "Diesel hot hatch.", "cls": 1, "price": 27000, "body": "hatch", "power": 8.6, "vred": 64.2, "grip": 1.34, "drag": 0.000451, "snd": 1.15},
+ {"id": "m_rx500", "name": "Lexus RX 500h", "desc": "Hybrid luxury SUV.", "cls": 1, "price": 29500, "body": "suv", "power": 9.7, "vred": 55.5, "grip": 1.2, "drag": 0.00058, "snd": 0.8},
+ {"id": "m_xc90", "name": "Volvo XC90", "desc": "Safe and spacious.", "cls": 1, "price": 30500, "body": "suv", "power": 9.4, "vred": 63.8, "grip": 1.24, "drag": 0.000482, "snd": 0.8},
  {"id": "zephyr", "name": "Mazda MX-5 Miata", "desc": "Open-top fun for sunny days.", "cls": 1, "price": 31000, "body": "roadster", "power": 9.4, "vred": 59.3, "grip": 1.34, "drag": 0.00046, "snd": 1.1},
- {"id": "corsa", "name": "Peugeot 208 GTi", "desc": "Turbocharged hot hatch with attitude.", "cls": 1, "price": 32000, "body": "hatch", "power": 9.0, "vred": 63.8, "grip": 1.38, "drag": 0.000451, "snd": 1.2, "spoiler": "wing", "rim": "black", "turbo": true},
- {"id": "n_transam", "name": "Pontiac Firebird Trans Am", "desc": "Screaming chicken optional.", "cls": 0, "price": 32500, "body": "classic", "power": 9.7, "vred": 58.3, "grip": 1.16, "drag": 0.00054, "snd": 0.65, "scoop": true},
+ {"id": "corsa", "name": "Peugeot 208 GTi", "desc": "Turbocharged hot hatch with attitude.", "cls": 1, "price": 32000, "body": "hatch", "power": 9, "vred": 63.8, "grip": 1.38, "drag": 0.000451, "snd": 1.2, "spoiler": "wing", "rim": "black", "turbo": true},
+ {"id": "m_mr2", "name": "Toyota MR2", "desc": "Cheap mid-engine fun.", "cls": 1, "price": 32000, "body": "classic", "power": 9.4, "vred": 59.5, "grip": 1.36, "drag": 0.00054, "snd": 0.9, "spoiler": "lip", "turbo": true},
+ {"id": "m_442", "name": "Oldsmobile 442", "desc": "Four-barrel, four-speed.", "cls": 1, "price": 32500, "body": "classic", "power": 10, "vred": 58.3, "grip": 1.1, "drag": 0.00054, "snd": 0.65},
+ {"id": "n_transam", "name": "Pontiac Firebird Trans Am", "desc": "Screaming chicken optional.", "cls": 1, "price": 32500, "body": "classic", "power": 9.7, "vred": 58.3, "grip": 1.16, "drag": 0.00054, "snd": 0.65, "scoop": true},
  {"id": "vento", "name": "Ford Fiesta ST", "desc": "Light, eager hot hatch.", "cls": 1, "price": 32500, "body": "hatch", "power": 9.4, "vred": 64.3, "grip": 1.3, "drag": 0.00048, "snd": 1.15, "spoiler": "lip"},
+ {"id": "m_190e", "name": "Mercedes-Benz 190E 2.5-16", "desc": "Cosworth-tuned baby Benz.", "cls": 1, "price": 33500, "body": "classic", "power": 8.7, "vred": 63.8, "grip": 1.3, "drag": 0.000449, "snd": 0.9},
+ {"id": "m_2002t", "name": "BMW 2002 Turbo", "desc": "First turbo BMW.", "cls": 0, "price": 33500, "body": "classic", "power": 8.9, "vred": 58.3, "grip": 1.2, "drag": 0.000508, "snd": 0.9, "turbo": true},
+ {"id": "m_i20n", "name": "Hyundai i20 N", "desc": "Tiny rally-inspired hot hatch.", "cls": 1, "price": 33500, "body": "hatch", "power": 9.1, "vred": 63.8, "grip": 1.4, "drag": 0.00048, "snd": 1.15, "spoiler": "lip", "turbo": true},
+ {"id": "m_corrado", "name": "Volkswagen Corrado VR6", "desc": "Sleek VR6 coupe.", "cls": 1, "price": 34500, "body": "classic", "power": 9.4, "vred": 65.9, "grip": 1.34, "drag": 0.000477, "snd": 0.9, "spoiler": "lip"},
+ {"id": "m_986", "name": "Porsche Boxster 986", "desc": "Entry mid-engine Porsche.", "cls": 1, "price": 35000, "body": "roadster", "power": 9.1, "vred": 66.5, "grip": 1.4, "drag": 0.000432, "snd": 1, "spoiler": "lip"},
  {"id": "ember", "name": "Subaru BRZ", "desc": "Lightweight rear-drive coupe.", "cls": 1, "price": 36500, "body": "coupe", "power": 9.5, "vred": 62.8, "grip": 1.42, "drag": 0.00044, "snd": 1.1, "spoiler": "lip", "stripes": "#e63946"},
  {"id": "n_rx8", "name": "Mazda RX-8", "desc": "Four doors, rotary scream.", "cls": 1, "price": 36500, "body": "coupe", "power": 9.5, "vred": 65.3, "grip": 1.38, "drag": 0.00044, "snd": 1.5},
+ {"id": "m_roadrunner", "name": "Plymouth Road Runner", "desc": "Meep meep.", "cls": 1, "price": 37000, "body": "muscle", "power": 10.5, "vred": 58.3, "grip": 1.12, "drag": 0.0005, "snd": 0.6, "scoop": true},
  {"id": "kazan", "name": "Toyota GR86", "desc": "Balanced rear-drive coupe. A great first car.", "cls": 1, "price": 37500, "body": "coupe", "power": 9.6, "vred": 62.8, "grip": 1.42, "drag": 0.00044, "snd": 1, "spoiler": "lip"},
+ {"id": "m_ev9", "name": "Kia EV9", "desc": "Electric three-row SUV.", "cls": 1, "price": 37500, "body": "suv", "power": 10.8, "vred": 55.5, "grip": 1.2, "drag": 0.00058, "snd": 2.1, "elec": true},
  {"id": "n_mini", "name": "Mini Cooper S", "desc": "Go-kart handling in a classic shape.", "cls": 1, "price": 37500, "body": "hatch", "power": 9.3, "vred": 65.3, "grip": 1.4, "drag": 0.000451, "snd": 1.15, "spoiler": "lip", "turbo": true},
+ {"id": "m_goat", "name": "Pontiac GTO Judge", "desc": "The Judge decides.", "cls": 1, "price": 38500, "body": "classic", "power": 10.2, "vred": 59.5, "grip": 1.12, "drag": 0.00054, "snd": 0.65, "scoop": true},
+ {"id": "m_navigator", "name": "Lincoln Navigator", "desc": "Luxury giant.", "cls": 1, "price": 38500, "body": "suv", "power": 10, "vred": 58.3, "grip": 1.18, "drag": 0.00058, "snd": 0.8, "turbo": true},
+ {"id": "m_touareg", "name": "Volkswagen Touareg", "desc": "Luxury off-roader.", "cls": 1, "price": 40000, "body": "suv", "power": 10, "vred": 66.5, "grip": 1.24, "drag": 0.000482, "snd": 0.8, "turbo": true},
+ {"id": "m_a250", "name": "Mercedes-Benz A250", "desc": "Compact luxury hatch.", "cls": 1, "price": 40500, "body": "hatch", "power": 9.7, "vred": 71.2, "grip": 1.36, "drag": 0.000451, "snd": 1.15, "turbo": true},
  {"id": "tango", "name": "Hyundai Veloster N", "desc": "Quirky, easy-to-slide coupe.", "cls": 1, "price": 40500, "body": "coupe", "power": 9.7, "vred": 69.7, "grip": 1.36, "drag": 0.00044, "snd": 1.05},
- {"id": "n_s15", "name": "Nissan Silvia S15", "desc": "Drift favourite with a turbo SR20.", "cls": 1, "price": 43000, "body": "coupe", "power": 9.7, "vred": 65.3, "grip": 1.4, "drag": 0.00044, "snd": 1.0, "spoiler": "wing", "turbo": true},
+ {"id": "m_eclipse", "name": "Mitsubishi Eclipse GSX", "desc": "Turbocharged 90s coupe.", "cls": 1, "price": 42000, "body": "classic", "power": 10, "vred": 66.5, "grip": 1.38, "drag": 0.000477, "snd": 0.9, "spoiler": "lip", "turbo": true},
+ {"id": "m_grandnat", "name": "Buick Grand National", "desc": "The turbo V6 ground-pounder.", "cls": 1, "price": 43000, "body": "classic", "power": 11.3, "vred": 55.5, "grip": 1.14, "drag": 0.00054, "snd": 0.8, "stripes": "#111111", "turbo": true},
+ {"id": "n_s15", "name": "Nissan Silvia S15", "desc": "Drift favourite with a turbo SR20.", "cls": 1, "price": 43000, "body": "coupe", "power": 9.7, "vred": 65.3, "grip": 1.4, "drag": 0.00044, "snd": 1, "spoiler": "wing", "turbo": true},
+ {"id": "m_dc2", "name": "Honda Integra Type R", "desc": "Front-drive perfection.", "cls": 1, "price": 43500, "body": "classic", "power": 9.5, "vred": 65.3, "grip": 1.46, "drag": 0.000477, "snd": 1.4, "spoiler": "wing"},
+ {"id": "m_ecoboost", "name": "Ford Mustang EcoBoost", "desc": "Entry Mustang.", "cls": 1, "price": 43500, "body": "muscle", "power": 10.7, "vred": 64.5, "grip": 1.3, "drag": 0.0005, "snd": 0.9, "turbo": true},
  {"id": "n_chevelle", "name": "Chevrolet Chevelle SS", "desc": "Big-block street brawler.", "cls": 1, "price": 43500, "body": "muscle", "power": 10.7, "vred": 63.8, "grip": 1.14, "drag": 0.0005, "snd": 0.6, "stripes": "#111111", "scoop": true},
  {"id": "brisa", "name": "Hyundai i30 N", "desc": "Sporty hatch with a light touch.", "cls": 1, "price": 44000, "body": "hatch", "power": 9.9, "vred": 70.3, "grip": 1.4, "drag": 0.000451, "snd": 1.1, "spoiler": "lip", "stripes": "#f4f4f2"},
+ {"id": "m_e30", "name": "BMW M3 E30", "desc": "Touring-car legend.", "cls": 1, "price": 44000, "body": "classic", "power": 9.1, "vred": 65.3, "grip": 1.32, "drag": 0.000449, "snd": 0.9, "spoiler": "wing", "rim": "gold"},
+ {"id": "m_sierracos", "name": "Ford Sierra RS Cosworth", "desc": "Whale-tail 80s legend.", "cls": 1, "price": 44000, "body": "classic", "power": 9.7, "vred": 66.9, "grip": 1.32, "drag": 0.000477, "snd": 0.9, "spoiler": "wing", "turbo": true},
  {"id": "n_s2000", "name": "Honda S2000", "desc": "9000 rpm of pure joy.", "cls": 1, "price": 44000, "body": "roadster", "power": 9.7, "vred": 66.5, "grip": 1.4, "drag": 0.00046, "snd": 1.3, "spoiler": "lip"},
- {"id": "raptor", "name": "Ford F-150 Raptor", "desc": "Race-tuned pickup.", "cls": 1, "price": 46000, "body": "pickup", "power": 12.0, "vred": 48.8, "grip": 1.34, "drag": 0.0006, "snd": 0.7, "rim": "black", "scoop": true},
+ {"id": "raptor", "name": "Ford F-150 Raptor", "desc": "Race-tuned pickup.", "cls": 1, "price": 46000, "body": "pickup", "power": 12, "vred": 48.8, "grip": 1.34, "drag": 0.0006, "snd": 0.7, "rim": "black", "scoop": true},
+ {"id": "m_128", "name": "BMW 128ti", "desc": "Front-drive BMW with a sharp setup.", "cls": 1, "price": 46500, "body": "hatch", "power": 9.9, "vred": 70.3, "grip": 1.4, "drag": 0.000451, "snd": 1.15, "spoiler": "lip", "turbo": true},
+ {"id": "m_308gti", "name": "Peugeot 308 GTi", "desc": "Lion-badged hot hatch.", "cls": 1, "price": 47500, "body": "hatch", "power": 10, "vred": 69.5, "grip": 1.44, "drag": 0.000451, "snd": 1.15, "spoiler": "lip", "turbo": true},
+ {"id": "m_944t", "name": "Porsche 944 Turbo", "desc": "Front-engined Porsche.", "cls": 1, "price": 47500, "body": "classic", "power": 10.1, "vred": 68.7, "grip": 1.36, "drag": 0.000477, "snd": 0.9, "spoiler": "lip", "turbo": true},
+ {"id": "m_a6", "name": "Audi A6", "desc": "Executive cruiser.", "cls": 1, "price": 47500, "body": "sedan", "power": 10, "vred": 70.6, "grip": 1.36, "drag": 0.00046, "snd": 1, "turbo": true},
  {"id": "n_lightning", "name": "Ford F-150 Lightning", "desc": "Electric truck, instant torque.", "cls": 1, "price": 47500, "body": "pickup", "power": 12.8, "vred": 49.8, "grip": 1.18, "drag": 0.0006, "snd": 2.1, "elec": true},
- {"id": "n_trx", "name": "Ram 1500 TRX", "desc": "Hellcat-powered pickup.", "cls": 1, "price": 48000, "body": "pickup", "power": 12.0, "vred": 52.8, "grip": 1.22, "drag": 0.0006, "snd": 0.65},
+ {"id": "n_trx", "name": "Ram 1500 TRX", "desc": "Hellcat-powered pickup.", "cls": 1, "price": 48000, "body": "pickup", "power": 12, "vred": 52.8, "grip": 1.22, "drag": 0.0006, "snd": 0.65},
  {"id": "alder", "name": "BMW 330i", "desc": "Sport sedan with a refined chassis.", "cls": 1, "price": 48500, "body": "sedan", "power": 10.2, "vred": 69.3, "grip": 1.42, "drag": 0.00046, "snd": 0.95},
  {"id": "comet", "name": "Audi A4 Avant", "desc": "Sport wagon with surprising pace.", "cls": 1, "price": 48500, "body": "wagon", "power": 10.1, "vred": 69.3, "grip": 1.44, "drag": 0.000451, "snd": 0.95},
- {"id": "n_celica", "name": "Toyota Celica GT-Four", "desc": "Rally homologation special.", "cls": 1, "price": 49000, "body": "classic", "power": 10.0, "vred": 63.8, "grip": 1.4, "drag": 0.000508, "snd": 0.9, "spoiler": "wing", "turbo": true},
- {"id": "n_focusst", "name": "Ford Focus ST", "desc": "Fast Ford with plenty of grip.", "cls": 1, "price": 50500, "body": "hatch", "power": 10.3, "vred": 71.0, "grip": 1.44, "drag": 0.00048, "snd": 1.15, "spoiler": "lip", "stripes": "#ff7a1a", "turbo": true},
- {"id": "n_konan", "name": "Hyundai Kona N", "desc": "Squat crossover with hot-hatch manners.", "cls": 1, "price": 50500, "body": "hatch", "power": 10.6, "vred": 66.5, "grip": 1.42, "drag": 0.00048, "snd": 1.15, "turbo": true},
- {"id": "vega", "name": "Volkswagen Golf GTI", "desc": "Legendary hot hatch.", "cls": 1, "price": 50500, "body": "hatch", "power": 10.1, "vred": 69.3, "grip": 1.48, "drag": 0.000451, "snd": 1.2, "spoiler": "lip", "stripes": "#e63946"},
+ {"id": "m_charger69", "name": "Dodge Charger R/T 1969", "desc": "General Lee style.", "cls": 1, "price": 48500, "body": "classic", "power": 10.5, "vred": 61, "grip": 1.12, "drag": 0.00054, "snd": 0.6},
+ {"id": "m_sciroccor", "name": "Volkswagen Scirocco R", "desc": "Sharp coupe-hatch.", "cls": 1, "price": 48500, "body": "hatch", "power": 10.1, "vred": 69.3, "grip": 1.44, "drag": 0.000451, "snd": 1.15, "turbo": true},
+ {"id": "m_syclone", "name": "GMC Syclone", "desc": "The pickup that beat Ferraris.", "cls": 1, "price": 49000, "body": "pickup", "power": 11.8, "vred": 55.5, "grip": 1.16, "drag": 0.0006, "snd": 0.75, "turbo": true},
+ {"id": "n_celica", "name": "Toyota Celica GT-Four", "desc": "Rally homologation special.", "cls": 1, "price": 49000, "body": "classic", "power": 10, "vred": 63.8, "grip": 1.4, "drag": 0.000508, "snd": 0.9, "spoiler": "wing", "turbo": true},
+ {"id": "m_golfr32", "name": "Volkswagen Golf R32", "desc": "Narrow-angle V6 hot hatch.", "cls": 2, "price": 50500, "body": "hatch", "power": 10.2, "vred": 71.8, "grip": 1.46, "drag": 0.00048, "snd": 1.15, "spoiler": "lip"},
+ {"id": "n_focusst", "name": "Ford Focus ST", "desc": "Fast Ford with plenty of grip.", "cls": 2, "price": 50500, "body": "hatch", "power": 10.3, "vred": 71, "grip": 1.44, "drag": 0.00048, "snd": 1.15, "spoiler": "lip", "stripes": "#ff7a1a", "turbo": true},
+ {"id": "n_konan", "name": "Hyundai Kona N", "desc": "Squat crossover with hot-hatch manners.", "cls": 2, "price": 50500, "body": "hatch", "power": 10.6, "vred": 66.5, "grip": 1.42, "drag": 0.00048, "snd": 1.15, "turbo": true},
+ {"id": "vega", "name": "Volkswagen Golf GTI", "desc": "Legendary hot hatch.", "cls": 2, "price": 50500, "body": "hatch", "power": 10.1, "vred": 69.3, "grip": 1.48, "drag": 0.000451, "snd": 1.2, "spoiler": "lip", "stripes": "#e63946"},
  {"id": "n_boss302", "name": "Ford Mustang Boss 302", "desc": "Trans-Am homologation hero.", "cls": 1, "price": 51000, "body": "muscle", "power": 10.9, "vred": 62.3, "grip": 1.2, "drag": 0.0005, "snd": 0.65, "spoiler": "lip", "stripes": "#f4f4f2", "scoop": true},
- {"id": "n_etype", "name": "Jaguar E-Type", "desc": "Enzo called it the most beautiful car ever.", "cls": 0, "price": 53500, "body": "classic", "power": 8.9, "vred": 66.5, "grip": 1.18, "drag": 0.000422, "snd": 1.0},
- {"id": "n_pol2", "name": "Polestar 2", "desc": "Swedish electric fastback.", "cls": 1, "price": 54500, "body": "sedan", "power": 11.6, "vred": 56.8, "grip": 1.44, "drag": 0.00046, "snd": 2.1, "elec": true},
+ {"id": "m_308", "name": "Ferrari 308 GTB", "desc": "Magnum P.I. special.", "cls": 1, "price": 52000, "body": "classic", "power": 9.4, "vred": 69.7, "grip": 1.28, "drag": 0.000422, "snd": 1.1},
+ {"id": "m_legacy", "name": "Subaru Legacy GT", "desc": "Rally-bred wagon.", "cls": 2, "price": 52000, "body": "wagon", "power": 10.6, "vred": 69.6, "grip": 1.4, "drag": 0.00048, "snd": 1, "turbo": true},
+ {"id": "m_escortcos", "name": "Ford Escort Cosworth", "desc": "Rally hero for the road.", "cls": 1, "price": 53000, "body": "classic", "power": 10.2, "vred": 63.8, "grip": 1.36, "drag": 0.00054, "snd": 0.9, "spoiler": "wing", "turbo": true},
+ {"id": "n_etype", "name": "Jaguar E-Type", "desc": "Enzo called it the most beautiful car ever.", "cls": 1, "price": 53500, "body": "classic", "power": 8.9, "vred": 66.5, "grip": 1.18, "drag": 0.000422, "snd": 1},
+ {"id": "m_928", "name": "Porsche 928 GTS", "desc": "V8 Porsche grand tourer.", "cls": 1, "price": 54000, "body": "classic", "power": 10.1, "vred": 80.1, "grip": 1.34, "drag": 0.000396, "snd": 0.85},
+ {"id": "m_350z", "name": "Nissan 350Z", "desc": "Rear-drive V6 coupe.", "cls": 2, "price": 54500, "body": "coupe", "power": 10.7, "vred": 69.3, "grip": 1.42, "drag": 0.00044, "snd": 0.9},
+ {"id": "n_pol2", "name": "Polestar 2", "desc": "Swedish electric fastback.", "cls": 2, "price": 54500, "body": "sedan", "power": 11.6, "vred": 56.8, "grip": 1.44, "drag": 0.00046, "snd": 2.1, "elec": true},
+ {"id": "m_500e", "name": "Mercedes-Benz 500E", "desc": "Porsche-assembled V8 saloon.", "cls": 1, "price": 55000, "body": "classic", "power": 10.1, "vred": 69.3, "grip": 1.32, "drag": 0.000449, "snd": 0.75},
  {"id": "n_czero", "name": "Caterham Seven", "desc": "Minimal sports car.", "cls": 2, "price": 56000, "body": "roadster", "power": 11.5, "vred": 63.8, "grip": 1.46, "drag": 0.00046, "snd": 1.3},
  {"id": "mini", "name": "Toyota GR Yaris", "desc": "Pocket rocket on loose surfaces.", "cls": 2, "price": 56500, "body": "hatch", "power": 10.9, "vred": 63.8, "grip": 1.5, "drag": 0.00048, "snd": 1.25, "spoiler": "wing", "rim": "gold", "stripes": "#2f80ff"},
  {"id": "n_megane", "name": "Renault Mégane RS", "desc": "Front-drive sharpshooter.", "cls": 2, "price": 57000, "body": "hatch", "power": 10.2, "vred": 72.1, "grip": 1.54, "drag": 0.000451, "snd": 1.15, "spoiler": "lip", "stripes": "#f2c400", "turbo": true},
- {"id": "exec", "name": "Mercedes-Benz C-Class", "desc": "Quiet and comfortable with plenty of power.", "cls": 1, "price": 57500, "body": "sedan", "power": 10.6, "vred": 69.3, "grip": 1.4, "drag": 0.00046, "snd": 0.9},
- {"id": "n_elantran", "name": "Hyundai Elantra N", "desc": "Pop and bang sports sedan.", "cls": 2, "price": 58500, "body": "sedan", "power": 10.8, "vred": 69.3, "grip": 1.46, "drag": 0.00046, "snd": 1.0, "spoiler": "lip", "turbo": true},
+ {"id": "exec", "name": "Mercedes-Benz C-Class", "desc": "Quiet and comfortable with plenty of power.", "cls": 2, "price": 57500, "body": "sedan", "power": 10.6, "vred": 69.3, "grip": 1.4, "drag": 0.00046, "snd": 0.9},
+ {"id": "m_3000gt", "name": "Mitsubishi 3000GT VR-4", "desc": "Twin-turbo AWD tech coupe.", "cls": 2, "price": 57500, "body": "classic", "power": 10.6, "vred": 69.3, "grip": 1.4, "drag": 0.000477, "snd": 0.9, "spoiler": "wing", "turbo": true},
+ {"id": "n_elantran", "name": "Hyundai Elantra N", "desc": "Pop and bang sports sedan.", "cls": 2, "price": 58500, "body": "sedan", "power": 10.8, "vred": 69.3, "grip": 1.46, "drag": 0.00046, "snd": 1, "spoiler": "lip", "turbo": true},
  {"id": "stallion", "name": "Ford Mustang GT", "desc": "Classic V8 muscle. Loud and loose.", "cls": 2, "price": 59000, "body": "muscle", "power": 11.6, "vred": 69.3, "grip": 1.3, "drag": 0.0005, "snd": 0.6, "stripes": "#f4f4f2", "scoop": true},
  {"id": "rift", "name": "Nissan 370Z", "desc": "Sharp two-door with sports tuning.", "cls": 2, "price": 61000, "body": "coupe", "power": 10.9, "vred": 69.3, "grip": 1.48, "drag": 0.00044, "snd": 1.05, "spoiler": "wing"},
  {"id": "falcon", "name": "Subaru WRX STI", "desc": "Rally-bred sports sedan.", "cls": 2, "price": 63000, "body": "sedan", "power": 10.9, "vred": 70.8, "grip": 1.48, "drag": 0.00046, "snd": 1, "spoiler": "lip", "rim": "gold"},
  {"id": "aero", "name": "Volvo V60 Polestar", "desc": "Sleek sport wagon.", "cls": 2, "price": 64000, "body": "wagon", "power": 11.2, "vred": 69.3, "grip": 1.46, "drag": 0.00048, "snd": 1, "spoiler": "lip", "rim": "black"},
  {"id": "hawk", "name": "BMW Z4", "desc": "Open two-seater roadster.", "cls": 2, "price": 64000, "body": "roadster", "power": 11.2, "vred": 69.3, "grip": 1.46, "drag": 0.00046, "snd": 1.15, "rim": "black"},
+ {"id": "m_e450", "name": "Mercedes-Benz E450", "desc": "Executive express.", "cls": 2, "price": 64500, "body": "sedan", "power": 11.2, "vred": 69.3, "grip": 1.38, "drag": 0.00046, "snd": 1, "turbo": true},
+ {"id": "m_ls500", "name": "Lexus LS 500", "desc": "Silent luxury.", "cls": 2, "price": 64500, "body": "sedan", "power": 11.2, "vred": 69.3, "grip": 1.3, "drag": 0.00046, "snd": 1, "turbo": true},
  {"id": "n_a110", "name": "Lotus Elise", "desc": "Pure, light and a handful in the wet.", "cls": 2, "price": 65000, "body": "roadster", "power": 11.5, "vred": 63.8, "grip": 1.5, "drag": 0.00046, "snd": 1.2},
+ {"id": "m_e39", "name": "BMW M5 E39", "desc": "V8 M5 perfection.", "cls": 2, "price": 65500, "body": "sedan", "power": 10.8, "vred": 69.3, "grip": 1.4, "drag": 0.00046, "snd": 0.8},
  {"id": "n_ctr", "name": "Honda Civic Type R", "desc": "Front-drive benchmark. Huge wing.", "cls": 2, "price": 65500, "body": "hatch", "power": 10.3, "vred": 81.4, "grip": 1.52, "drag": 0.000424, "snd": 1.15, "spoiler": "wing", "rim": "black", "turbo": true},
+ {"id": "m_models", "name": "Tesla Model S P85", "desc": "The original electric luxury sedan.", "cls": 2, "price": 66500, "body": "sedan", "power": 12.5, "vred": 58.3, "grip": 1.4, "drag": 0.00046, "snd": 2.1, "elec": true},
+ {"id": "m_300zx", "name": "Nissan 300ZX Twin Turbo", "desc": "Nineties Japan tech showpiece.", "cls": 2, "price": 67000, "body": "classic", "power": 10.9, "vred": 70.7, "grip": 1.4, "drag": 0.000508, "snd": 0.9, "spoiler": "lip", "turbo": true},
  {"id": "cobalt", "name": "Chevrolet Camaro SS", "desc": "Muscle coupe with a big heart.", "cls": 2, "price": 68000, "body": "muscle", "power": 12.1, "vred": 69.3, "grip": 1.32, "drag": 0.0005, "snd": 0.62, "spoiler": "lip", "rim": "black", "scoop": true},
  {"id": "n_grc", "name": "Toyota GR Corolla", "desc": "Rally-bred AWD hatch.", "cls": 2, "price": 68000, "body": "hatch", "power": 11.3, "vred": 63.8, "grip": 1.54, "drag": 0.00048, "snd": 1.15, "spoiler": "wing", "rim": "black", "turbo": true},
  {"id": "n_stingray63", "name": "Chevrolet Corvette Sting Ray 1963", "desc": "Split-window classic.", "cls": 1, "price": 69000, "body": "classic", "power": 10.5, "vred": 63.8, "grip": 1.18, "drag": 0.00054, "snd": 0.75},
+ {"id": "m_s60", "name": "Volvo S60 T8", "desc": "Hybrid sports sedan.", "cls": 2, "price": 74000, "body": "sedan", "power": 11.8, "vred": 69.3, "grip": 1.46, "drag": 0.00046, "snd": 1, "turbo": true},
+ {"id": "m_db5", "name": "Aston Martin DB5", "desc": "Bond's car.", "cls": 0, "price": 74500, "body": "classic", "power": 8.7, "vred": 64.7, "grip": 1.18, "drag": 0.000449, "snd": 0.9, "rim": "gold"},
+ {"id": "m_eqs", "name": "Mercedes-Benz EQS 580", "desc": "Electric flagship.", "cls": 2, "price": 75500, "body": "sedan", "power": 12.3, "vred": 58.3, "grip": 1.32, "drag": 0.00046, "snd": 2.1, "elec": true},
  {"id": "n_machegt", "name": "Ford Mustang Mach-E GT", "desc": "Electric pony.", "cls": 2, "price": 76000, "body": "suv", "power": 13.4, "vred": 55.5, "grip": 1.38, "drag": 0.00058, "snd": 2.1, "elec": true},
- {"id": "n_evo", "name": "Mitsubishi Lancer Evolution X", "desc": "Rally legend with a big wing.", "cls": 2, "price": 77000, "body": "sedan", "power": 11.3, "vred": 69.3, "grip": 1.56, "drag": 0.00046, "snd": 1.0, "spoiler": "wing", "rim": "gold", "turbo": true},
+ {"id": "m_r32", "name": "Nissan Skyline GT-R R32", "desc": "The first Godzilla.", "cls": 2, "price": 76500, "body": "classic", "power": 10.6, "vred": 69.3, "grip": 1.44, "drag": 0.000477, "snd": 0.9, "spoiler": "wing", "rim": "gold", "turbo": true},
+ {"id": "n_evo", "name": "Mitsubishi Lancer Evolution X", "desc": "Rally legend with a big wing.", "cls": 2, "price": 77000, "body": "sedan", "power": 11.3, "vred": 69.3, "grip": 1.56, "drag": 0.00046, "snd": 1, "spoiler": "wing", "rim": "gold", "turbo": true},
  {"id": "n_s3", "name": "Audi S3", "desc": "Quattro in a compact package.", "cls": 2, "price": 77000, "body": "hatch", "power": 11.5, "vred": 69.3, "grip": 1.56, "drag": 0.00048, "snd": 1.15, "spoiler": "lip", "turbo": true},
  {"id": "n_taycan", "name": "Porsche Taycan", "desc": "Entry electric Porsche.", "cls": 2, "price": 78000, "body": "gt", "power": 11.5, "vred": 63.8, "grip": 1.58, "drag": 0.00042, "snd": 2.1, "elec": true},
  {"id": "n_escalade", "name": "Cadillac Escalade-V", "desc": "Luxury barge with 682 hp.", "cls": 2, "price": 79500, "body": "suv", "power": 12.1, "vred": 69.3, "grip": 1.3, "drag": 0.000545, "snd": 0.7},
- {"id": "n_z", "name": "Nissan Z", "desc": "Twin-turbo V6 and a retro grin.", "cls": 2, "price": 81000, "body": "coupe", "power": 12.0, "vred": 69.3, "grip": 1.46, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "turbo": true},
+ {"id": "m_esprit", "name": "Lotus Esprit", "desc": "Wedge-shaped Lotus.", "cls": 2, "price": 80500, "body": "classic", "power": 11.6, "vred": 83.1, "grip": 1.3, "drag": 0.000477, "snd": 0.9, "spoiler": "lip", "turbo": true},
+ {"id": "n_z", "name": "Nissan Z", "desc": "Twin-turbo V6 and a retro grin.", "cls": 2, "price": 81000, "body": "coupe", "power": 12, "vred": 69.3, "grip": 1.46, "drag": 0.00044, "snd": 1, "spoiler": "lip", "turbo": true},
  {"id": "n_focusrs", "name": "Ford Focus RS", "desc": "All-wheel-drive rocket with a drift mode.", "cls": 2, "price": 81500, "body": "hatch", "power": 11.6, "vred": 75.4, "grip": 1.52, "drag": 0.00048, "snd": 1.15, "spoiler": "wing", "rim": "black", "turbo": true},
- {"id": "n_g63", "name": "Mercedes-AMG G63", "desc": "Boxy luxury off-roader with a V8 bark.", "cls": 2, "price": 81500, "body": "jeep", "power": 12.0, "vred": 61.0, "grip": 1.34, "drag": 0.00062, "snd": 0.7, "rim": "black", "turbo": true},
+ {"id": "n_g63", "name": "Mercedes-AMG G63", "desc": "Boxy luxury off-roader with a V8 bark.", "cls": 2, "price": 81500, "body": "jeep", "power": 12, "vred": 61, "grip": 1.34, "drag": 0.00062, "snd": 0.7, "rim": "black", "turbo": true},
  {"id": "n_rx7", "name": "Mazda RX-7 FD", "desc": "Rotary-powered curves.", "cls": 2, "price": 81500, "body": "classic", "power": 11.2, "vred": 69.3, "grip": 1.44, "drag": 0.000508, "snd": 1.5, "spoiler": "wing"},
+ {"id": "m_r33", "name": "Nissan Skyline GT-R R33", "desc": "Smooth, quick and fast.", "cls": 2, "price": 83500, "body": "classic", "power": 10.9, "vred": 70.7, "grip": 1.46, "drag": 0.000508, "snd": 0.9, "spoiler": "wing", "rim": "gold", "turbo": true},
  {"id": "n_golfr", "name": "Volkswagen Golf R", "desc": "Quick and quiet. Grips in anything.", "cls": 2, "price": 84500, "body": "hatch", "power": 11.6, "vred": 69.3, "grip": 1.58, "drag": 0.00048, "snd": 1.15, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "m_lc500c", "name": "Lexus LC 500 Convertible", "desc": "Sunny-day V8 cruiser.", "cls": 2, "price": 85500, "body": "gt", "power": 11.2, "vred": 74.8, "grip": 1.46, "drag": 0.00042, "snd": 0.8},
  {"id": "n_macan", "name": "Porsche Macan GTS", "desc": "The sports car of SUVs.", "cls": 2, "price": 86500, "body": "suv", "power": 11.6, "vred": 81.3, "grip": 1.46, "drag": 0.000482, "snd": 0.8, "turbo": true},
+ {"id": "m_e46", "name": "BMW M3 E46 CSL", "desc": "Lightweight CSL.", "cls": 2, "price": 90000, "body": "coupe", "power": 11.1, "vred": 69.3, "grip": 1.48, "drag": 0.00044, "snd": 1.2, "spoiler": "lip"},
+ {"id": "m_rs2", "name": "Audi RS2 Avant", "desc": "Porsche-built wagon.", "cls": 2, "price": 90000, "body": "classic", "power": 11.5, "vred": 77.6, "grip": 1.34, "drag": 0.000508, "snd": 0.9, "turbo": true},
+ {"id": "m_z8", "name": "BMW Z8", "desc": "Retro roadster.", "cls": 2, "price": 90500, "body": "roadster", "power": 11.6, "vred": 69.3, "grip": 1.38, "drag": 0.00046, "snd": 0.85},
  {"id": "n_supra4", "name": "Toyota Supra MK4", "desc": "Twin-turbo 90s legend.", "cls": 2, "price": 90500, "body": "classic", "power": 11.5, "vred": 71.2, "grip": 1.4, "drag": 0.00054, "snd": 0.9, "spoiler": "wing", "rim": "gold", "turbo": true},
- {"id": "n_rrsport", "name": "Range Rover Sport SVR", "desc": "Brawny British SUV.", "cls": 2, "price": 94500, "body": "suv", "power": 12.0, "vred": 80.9, "grip": 1.34, "drag": 0.000453, "snd": 0.75, "turbo": true},
+ {"id": "n_rrsport", "name": "Range Rover Sport SVR", "desc": "Brawny British SUV.", "cls": 2, "price": 94500, "body": "suv", "power": 12, "vred": 80.9, "grip": 1.34, "drag": 0.000453, "snd": 0.75, "turbo": true},
+ {"id": "m_i8", "name": "BMW i8", "desc": "Plug-in hybrid sports car.", "cls": 2, "price": 95000, "body": "gt", "power": 12.1, "vred": 69.3, "grip": 1.46, "drag": 0.00042, "snd": 1},
  {"id": "titan", "name": "BMW X5 M", "desc": "Performance SUV. Heavy but very quick.", "cls": 2, "price": 95500, "body": "suv", "power": 13.2, "vred": 69.3, "grip": 1.4, "drag": 0.00058, "snd": 0.7},
  {"id": "n_is500", "name": "Lexus IS 500", "desc": "V8 sedan, old school.", "cls": 2, "price": 96000, "body": "sedan", "power": 12.1, "vred": 74.8, "grip": 1.46, "drag": 0.00046, "snd": 0.75},
- {"id": "n_rcf", "name": "Lexus RC F", "desc": "Naturally aspirated V8.", "cls": 2, "price": 96000, "body": "coupe", "power": 12.0, "vred": 74.8, "grip": 1.48, "drag": 0.00044, "snd": 0.8, "spoiler": "lip"},
- {"id": "n_alpine", "name": "Alpine A110", "desc": "Light French sports car.", "cls": 2, "price": 97500, "body": "coupe", "power": 12.0, "vred": 72.0, "grip": 1.54, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "stripes": "#2f80ff"},
+ {"id": "n_rcf", "name": "Lexus RC F", "desc": "Naturally aspirated V8.", "cls": 2, "price": 96000, "body": "coupe", "power": 12, "vred": 74.8, "grip": 1.48, "drag": 0.00044, "snd": 0.8, "spoiler": "lip"},
+ {"id": "n_alpine", "name": "Alpine A110", "desc": "Light French sports car.", "cls": 2, "price": 97500, "body": "coupe", "power": 12, "vred": 72, "grip": 1.54, "drag": 0.00044, "snd": 1, "spoiler": "lip", "stripes": "#2f80ff"},
  {"id": "n_lc", "name": "Lexus LC 500", "desc": "A grand tourer with soul.", "cls": 2, "price": 97500, "body": "gt", "power": 11.6, "vred": 74.8, "grip": 1.5, "drag": 0.00042, "snd": 0.8},
- {"id": "n_4c", "name": "Alfa Romeo 4C", "desc": "Carbon tub, tiny turbo, big character.", "cls": 2, "price": 98500, "body": "coupe", "power": 12.0, "vred": 71.5, "grip": 1.56, "drag": 0.00044, "snd": 1.2, "spoiler": "lip", "turbo": true},
- {"id": "n_i4m", "name": "BMW i4 M50", "desc": "Electric sports sedan.", "cls": 2, "price": 98500, "body": "sedan", "power": 13.0, "vred": 62.3, "grip": 1.5, "drag": 0.00046, "snd": 2.1, "elec": true},
- {"id": "n_r1t", "name": "Rivian R1T", "desc": "Adventure truck with four motors.", "cls": 2, "price": 98500, "body": "pickup", "power": 15.2, "vred": 55.5, "grip": 1.24, "drag": 0.0006, "snd": 2.1, "elec": true},
- {"id": "n_supra", "name": "Toyota GR Supra", "desc": "Turbo straight-six coupe.", "cls": 2, "price": 101000, "body": "coupe", "power": 12.3, "vred": 69.3, "grip": 1.56, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "rim": "black", "turbo": true},
- {"id": "n_testarossa", "name": "Ferrari Testarossa", "desc": "Miami Vice side strakes.", "cls": 1, "price": 101000, "body": "classic", "power": 10.2, "vred": 87.9, "grip": 1.32, "drag": 0.000373, "snd": 1.1},
- {"id": "n_rs73", "name": "Porsche 911 Carrera RS 2.7", "desc": "Ducktail icon.", "cls": 1, "price": 103000, "body": "classic", "power": 10.2, "vred": 68.0, "grip": 1.3, "drag": 0.000477, "snd": 1.2, "spoiler": "lip", "stripes": "#f4f4f2"},
+ {"id": "m_qp", "name": "Maserati Quattroporte", "desc": "Elegant four-door.", "cls": 2, "price": 98000, "body": "sedan", "power": 11.5, "vred": 83, "grip": 1.32, "drag": 0.000432, "snd": 1, "turbo": true},
+ {"id": "n_4c", "name": "Alfa Romeo 4C", "desc": "Carbon tub, tiny turbo, big character.", "cls": 2, "price": 98500, "body": "coupe", "power": 12, "vred": 71.5, "grip": 1.56, "drag": 0.00044, "snd": 1.2, "spoiler": "lip", "turbo": true},
+ {"id": "n_i4m", "name": "BMW i4 M50", "desc": "Electric sports sedan.", "cls": 2, "price": 98500, "body": "sedan", "power": 13, "vred": 62.3, "grip": 1.5, "drag": 0.00046, "snd": 2.1, "elec": true},
+ {"id": "n_r1t", "name": "Rivian R1T", "desc": "Adventure truck with four motors.", "cls": 3, "price": 98500, "body": "pickup", "power": 15.2, "vred": 55.5, "grip": 1.24, "drag": 0.0006, "snd": 2.1, "elec": true},
+ {"id": "m_m1", "name": "BMW M1", "desc": "Mid-engine homologation special.", "cls": 1, "price": 99000, "body": "classic", "power": 10.6, "vred": 75, "grip": 1.3, "drag": 0.000449, "snd": 0.9, "spoiler": "lip", "stripes": "#2f80ff"},
+ {"id": "m_m240i", "name": "BMW M240i", "desc": "Compact rear-drive coupe.", "cls": 2, "price": 99500, "body": "coupe", "power": 12.5, "vred": 69.3, "grip": 1.5, "drag": 0.00044, "snd": 1, "turbo": true},
+ {"id": "m_xfrs", "name": "Jaguar XFR-S", "desc": "Supercharged saloon.", "cls": 2, "price": 100000, "body": "sedan", "power": 11.8, "vred": 90.9, "grip": 1.42, "drag": 0.000406, "snd": 0.8, "scoop": true},
+ {"id": "n_supra", "name": "Toyota GR Supra", "desc": "Turbo straight-six coupe.", "cls": 2, "price": 101000, "body": "coupe", "power": 12.3, "vred": 69.3, "grip": 1.56, "drag": 0.00044, "snd": 1, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "n_testarossa", "name": "Ferrari Testarossa", "desc": "Miami Vice side strakes.", "cls": 2, "price": 101000, "body": "classic", "power": 10.2, "vred": 87.9, "grip": 1.32, "drag": 0.000373, "snd": 1.1},
+ {"id": "m_levante", "name": "Maserati Levante", "desc": "Italian SUV.", "cls": 2, "price": 103000, "body": "suv", "power": 12.5, "vred": 77.9, "grip": 1.28, "drag": 0.000512, "snd": 0.8, "turbo": true},
+ {"id": "n_rs73", "name": "Porsche 911 Carrera RS 2.7", "desc": "Ducktail icon.", "cls": 1, "price": 103000, "body": "classic", "power": 10.2, "vred": 68, "grip": 1.3, "drag": 0.000477, "snd": 1.2, "spoiler": "lip", "stripes": "#f4f4f2"},
+ {"id": "m_c4zr1", "name": "Chevrolet Corvette ZR-1 C4", "desc": "King of the Hill.", "cls": 2, "price": 104000, "body": "classic", "power": 12, "vred": 90, "grip": 1.38, "drag": 0.000449, "snd": 0.9, "spoiler": "lip"},
+ {"id": "m_dino", "name": "Ferrari Dino 246 GT", "desc": "Gorgeous V6 Dino.", "cls": 0, "price": 105000, "body": "classic", "power": 8.7, "vred": 65.3, "grip": 1.22, "drag": 0.000422, "snd": 1.1},
+ {"id": "m_mach1", "name": "Ford Mustang Mach 1", "desc": "Track-ready Mustang.", "cls": 3, "price": 105000, "body": "muscle", "power": 12.8, "vred": 74.8, "grip": 1.44, "drag": 0.0005, "snd": 0.7, "spoiler": "lip"},
  {"id": "n_ghibli", "name": "Maserati Ghibli", "desc": "Italian luxury with a trident.", "cls": 2, "price": 105000, "body": "sedan", "power": 11.5, "vred": 84.7, "grip": 1.44, "drag": 0.000432, "snd": 0.9, "spoiler": "lip", "turbo": true},
- {"id": "n_m2", "name": "BMW M2", "desc": "Short wheelbase. Plenty of angle.", "cls": 2, "price": 109000, "body": "coupe", "power": 12.6, "vred": 69.3, "grip": 1.56, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "rim": "black", "turbo": true},
- {"id": "n_fpace", "name": "Jaguar F-Pace SVR", "desc": "Sporty family car.", "cls": 2, "price": 110000, "body": "suv", "power": 12.8, "vred": 82.4, "grip": 1.38, "drag": 0.000482, "snd": 0.8, "turbo": true},
- {"id": "n_gle63", "name": "Mercedes-AMG GLE63 S", "desc": "Heavy SUV, lighter than you think.", "cls": 2, "price": 117000, "body": "suv", "power": 13.2, "vred": 69.3, "grip": 1.42, "drag": 0.00058, "snd": 0.8, "rim": "black", "turbo": true},
+ {"id": "m_modely", "name": "Tesla Model Y Performance", "desc": "Electric crossover.", "cls": 3, "price": 109000, "body": "suv", "power": 13.8, "vred": 69.3, "grip": 1.4, "drag": 0.00058, "snd": 2.1, "elec": true},
+ {"id": "n_m2", "name": "BMW M2", "desc": "Short wheelbase. Plenty of angle.", "cls": 3, "price": 109000, "body": "coupe", "power": 12.6, "vred": 69.3, "grip": 1.56, "drag": 0.00044, "snd": 1, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "n_fpace", "name": "Jaguar F-Pace SVR", "desc": "Sporty family car.", "cls": 3, "price": 110000, "body": "suv", "power": 12.8, "vred": 82.4, "grip": 1.38, "drag": 0.000482, "snd": 0.8, "turbo": true},
+ {"id": "m_f355", "name": "Ferrari F355", "desc": "Five valves per cylinder.", "cls": 2, "price": 112000, "body": "classic", "power": 11.6, "vred": 91, "grip": 1.44, "drag": 0.000422, "snd": 1.2},
+ {"id": "m_ixm60", "name": "BMW iX M60", "desc": "Electric luxury SUV.", "cls": 2, "price": 114000, "body": "suv", "power": 13.2, "vred": 69.3, "grip": 1.4, "drag": 0.00058, "snd": 2.1, "elec": true},
+ {"id": "n_gle63", "name": "Mercedes-AMG GLE63 S", "desc": "Heavy SUV, lighter than you think.", "cls": 3, "price": 117000, "body": "suv", "power": 13.2, "vred": 69.3, "grip": 1.42, "drag": 0.00058, "snd": 0.8, "rim": "black", "turbo": true},
  {"id": "n_hummer", "name": "GMC Hummer EV", "desc": "Giant electric truck.", "cls": 2, "price": 120000, "body": "pickup", "power": 15.2, "vred": 49.8, "grip": 1.2, "drag": 0.0006, "snd": 2.1, "elec": true},
+ {"id": "m_rs4", "name": "Audi RS4 Avant", "desc": "Fast Audi wagon.", "cls": 3, "price": 121000, "body": "wagon", "power": 12.6, "vred": 80.9, "grip": 1.52, "drag": 0.00048, "snd": 1, "turbo": true},
  {"id": "vulcan", "name": "Porsche Cayenne Turbo", "desc": "Rock-solid performance SUV.", "cls": 3, "price": 122000, "body": "suv", "power": 13.4, "vred": 86.4, "grip": 1.42, "drag": 0.000512, "snd": 0.7, "rim": "black"},
  {"id": "n_r34", "name": "Nissan Skyline GT-R R34", "desc": "Godzilla before it was cool.", "cls": 2, "price": 123000, "body": "classic", "power": 11.5, "vred": 71.2, "grip": 1.56, "drag": 0.00054, "snd": 0.9, "spoiler": "wing", "rim": "gold", "stripes": "#2f80ff", "turbo": true},
- {"id": "n_ev6", "name": "Kia EV6 GT", "desc": "Quick electric crossover.", "cls": 3, "price": 125000, "body": "suv", "power": 13.8, "vred": 72.0, "grip": 1.48, "drag": 0.00058, "snd": 2.1, "elec": true},
+ {"id": "m_s8", "name": "Audi S8", "desc": "Luxury express.", "cls": 2, "price": 124000, "body": "sedan", "power": 13.2, "vred": 69.3, "grip": 1.4, "drag": 0.00046, "snd": 0.8, "turbo": true},
+ {"id": "n_ev6", "name": "Kia EV6 GT", "desc": "Quick electric crossover.", "cls": 3, "price": 125000, "body": "suv", "power": 13.8, "vred": 72, "grip": 1.48, "drag": 0.00058, "snd": 2.1, "elec": true},
  {"id": "n_durango", "name": "Dodge Durango Hellcat", "desc": "Family SUV with a Hellcat heart.", "cls": 3, "price": 128000, "body": "suv", "power": 13.8, "vred": 87.7, "grip": 1.36, "drag": 0.000512, "snd": 0.65},
  {"id": "zenith", "name": "Porsche Boxster GTS", "desc": "Open-top sports car.", "cls": 3, "price": 128000, "body": "roadster", "power": 12.8, "vred": 82.5, "grip": 1.58, "drag": 0.00046, "snd": 0.95, "rim": "gold"},
- {"id": "n_a45", "name": "Mercedes-AMG A45", "desc": "Tiny and ferocious.", "cls": 3, "price": 131000, "body": "hatch", "power": 13.0, "vred": 74.8, "grip": 1.56, "drag": 0.00048, "snd": 1.15, "spoiler": "wing", "rim": "black", "turbo": true},
- {"id": "bolt", "name": "Hyundai Ioniq 5 N", "desc": "Fast electric hatch.", "cls": 3, "price": 134000, "body": "hatch", "power": 14.0, "vred": 72.0, "grip": 1.5, "drag": 0.00048, "snd": 2.1, "rim": "black", "elec": true},
- {"id": "n_emira", "name": "Lotus Emira", "desc": "Last of the petrol Lotuses.", "cls": 3, "price": 139000, "body": "coupe", "power": 12.5, "vred": 83.6, "grip": 1.62, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "rim": "gold", "turbo": true},
+ {"id": "n_a45", "name": "Mercedes-AMG A45", "desc": "Tiny and ferocious.", "cls": 3, "price": 131000, "body": "hatch", "power": 13, "vred": 74.8, "grip": 1.56, "drag": 0.00048, "snd": 1.15, "spoiler": "wing", "rim": "black", "turbo": true},
+ {"id": "m_gt350", "name": "Ford Mustang Shelby GT350", "desc": "Flat-plane crank Mustang.", "cls": 3, "price": 133000, "body": "muscle", "power": 13, "vred": 85.4, "grip": 1.48, "drag": 0.00047, "snd": 0.95, "spoiler": "lip", "stripes": "#2f80ff"},
+ {"id": "m_xkrs", "name": "Jaguar XKR-S", "desc": "Brawny British GT.", "cls": 3, "price": 133000, "body": "gt", "power": 12.5, "vred": 88.3, "grip": 1.46, "drag": 0.00042, "snd": 0.8, "scoop": true},
+ {"id": "bolt", "name": "Hyundai Ioniq 5 N", "desc": "Fast electric hatch.", "cls": 3, "price": 134000, "body": "hatch", "power": 14, "vred": 72, "grip": 1.5, "drag": 0.00048, "snd": 2.1, "rim": "black", "elec": true},
+ {"id": "m_stelvioqv", "name": "Alfa Romeo Stelvio Quadrifoglio", "desc": "SUV with a Ferrari-derived engine.", "cls": 3, "price": 135000, "body": "suv", "power": 13.2, "vred": 85.3, "grip": 1.4, "drag": 0.000512, "snd": 0.8, "turbo": true},
+ {"id": "m_trackhawk", "name": "Jeep Grand Cherokee Trackhawk", "desc": "Hellcat SUV.", "cls": 3, "price": 135000, "body": "suv", "power": 13.8, "vred": 87.7, "grip": 1.32, "drag": 0.000512, "snd": 0.65, "scoop": true},
+ {"id": "n_emira", "name": "Lotus Emira", "desc": "Last of the petrol Lotuses.", "cls": 3, "price": 139000, "body": "coupe", "power": 12.5, "vred": 83.6, "grip": 1.62, "drag": 0.00044, "snd": 1, "spoiler": "lip", "rim": "gold", "turbo": true},
  {"id": "banshee", "name": "Ford Mustang Shelby GT500", "desc": "Wild muscle car that screams.", "cls": 3, "price": 140000, "body": "muscle", "power": 13.8, "vred": 85.2, "grip": 1.44, "drag": 0.0005, "snd": 0.62, "spoiler": "gt", "scoop": true},
- {"id": "n_carrera", "name": "Porsche 911 Carrera", "desc": "Always on the limit, always usable.", "cls": 3, "price": 141000, "body": "coupe", "power": 12.5, "vred": 86.0, "grip": 1.62, "drag": 0.00044, "snd": 1.0, "spoiler": "lip"},
- {"id": "quattro", "name": "Audi RS5", "desc": "All-wheel-drive performance coupe.", "cls": 3, "price": 144000, "body": "coupe", "power": 13.0, "vred": 77.8, "grip": 1.68, "drag": 0.00044, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#f4f4f2", "turbo": true},
+ {"id": "m_cadctsv", "name": "Cadillac CTS-V", "desc": "Supercharged Cadillac.", "cls": 3, "price": 140000, "body": "sedan", "power": 13, "vred": 93.6, "grip": 1.48, "drag": 0.00046, "snd": 0.75, "scoop": true},
+ {"id": "m_x6m", "name": "BMW X6 M Competition", "desc": "Coupe-SUV with a V8.", "cls": 3, "price": 140000, "body": "suv", "power": 13.2, "vred": 86.2, "grip": 1.4, "drag": 0.000482, "snd": 0.8, "turbo": true},
+ {"id": "n_carrera", "name": "Porsche 911 Carrera", "desc": "Always on the limit, always usable.", "cls": 3, "price": 141000, "body": "coupe", "power": 12.5, "vred": 86, "grip": 1.62, "drag": 0.00044, "snd": 1, "spoiler": "lip"},
+ {"id": "quattro", "name": "Audi RS5", "desc": "All-wheel-drive performance coupe.", "cls": 3, "price": 144000, "body": "coupe", "power": 13, "vred": 77.8, "grip": 1.68, "drag": 0.00044, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#f4f4f2", "turbo": true},
  {"id": "n_gt4", "name": "Porsche 718 Cayman GT4", "desc": "Brilliant balance, flat-six sound.", "cls": 3, "price": 145000, "body": "coupe", "power": 12.1, "vred": 93.6, "grip": 1.68, "drag": 0.000414, "snd": 1.2, "spoiler": "gt", "rim": "black"},
  {"id": "n_cullinan", "name": "Rolls-Royce Cullinan", "desc": "The grandest SUV.", "cls": 1, "price": 146000, "body": "suv", "power": 10.9, "vred": 71.3, "grip": 1.22, "drag": 0.000512, "snd": 0.8},
- {"id": "n_exige", "name": "Lotus Exige", "desc": "Track car with number plates.", "cls": 3, "price": 147000, "body": "coupe", "power": 13.0, "vred": 76.0, "grip": 1.64, "drag": 0.00044, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_c63", "name": "Mercedes-AMG C63", "desc": "Hand-built V8 muscle in a suit.", "cls": 3, "price": 149000, "body": "sedan", "power": 13.0, "vred": 83.5, "grip": 1.5, "drag": 0.00046, "snd": 0.8, "rim": "black", "turbo": true},
+ {"id": "n_exige", "name": "Lotus Exige", "desc": "Track car with number plates.", "cls": 3, "price": 147000, "body": "coupe", "power": 13, "vred": 76, "grip": 1.64, "drag": 0.00044, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "m_gts", "name": "Dodge Viper GTS", "desc": "V10 snake.", "cls": 3, "price": 149000, "body": "super", "power": 13.2, "vred": 80.5, "grip": 1.46, "drag": 0.0004, "snd": 0.85},
+ {"id": "n_c63", "name": "Mercedes-AMG C63", "desc": "Hand-built V8 muscle in a suit.", "cls": 3, "price": 149000, "body": "sedan", "power": 13, "vred": 83.5, "grip": 1.5, "drag": 0.00046, "snd": 0.8, "rim": "black", "turbo": true},
+ {"id": "m_evora", "name": "Lotus Evora GT410", "desc": "Practical Lotus with a V6.", "cls": 3, "price": 150000, "body": "coupe", "power": 12.8, "vred": 90, "grip": 1.58, "drag": 0.00044, "snd": 1, "spoiler": "lip", "scoop": true},
+ {"id": "m_22b", "name": "Subaru Impreza 22B STi", "desc": "Wide-body rally homologation.", "cls": 2, "price": 151000, "body": "classic", "power": 11.3, "vred": 69.3, "grip": 1.5, "drag": 0.000508, "snd": 0.9, "spoiler": "wing", "rim": "gold", "stripes": "#2f80ff", "turbo": true},
  {"id": "mamba", "name": "Dodge Challenger SRT Hellcat", "desc": "Supercharged muscle.", "cls": 3, "price": 153000, "body": "muscle", "power": 13.6, "vred": 96.8, "grip": 1.42, "drag": 0.000415, "snd": 0.65, "spoiler": "wing", "stripes": "#111111", "scoop": true},
  {"id": "siren", "name": "Mercedes-AMG GT", "desc": "Elegant, fast and expensive.", "cls": 3, "price": 154000, "body": "gt", "power": 13.2, "vred": 91.6, "grip": 1.56, "drag": 0.00042, "snd": 0.9, "rim": "gold"},
  {"id": "cheetah", "name": "Jaguar F-Type R", "desc": "Front-engine grand tourer with a roaring V8.", "cls": 3, "price": 157000, "body": "gt", "power": 13.4, "vred": 83.3, "grip": 1.58, "drag": 0.00042, "snd": 0.8, "spoiler": "lip", "rim": "gold"},
+ {"id": "m_ioniq6", "name": "Hyundai Ioniq 6 N", "desc": "Electric performance sedan.", "cls": 3, "price": 158000, "body": "sedan", "power": 14.6, "vred": 72, "grip": 1.52, "drag": 0.00046, "snd": 2.1, "elec": true},
  {"id": "titanu", "name": "Lamborghini Urus", "desc": "Super-SUV that hits like a truck.", "cls": 3, "price": 158000, "body": "suv", "power": 13.6, "vred": 90.9, "grip": 1.52, "drag": 0.000453, "snd": 0.75, "rim": "black"},
  {"id": "n_charger", "name": "Dodge Charger Hellcat", "desc": "Four-door muscle. Supercharger whine.", "cls": 3, "price": 159000, "body": "muscle", "power": 13.6, "vred": 107.8, "grip": 1.42, "drag": 0.000415, "snd": 0.6, "scoop": true},
  {"id": "n_tt", "name": "Audi TT RS", "desc": "Compact AWD coupe.", "cls": 3, "price": 159000, "body": "coupe", "power": 13.4, "vred": 77.8, "grip": 1.6, "drag": 0.00044, "snd": 1.15, "spoiler": "lip", "rim": "black", "turbo": true},
  {"id": "n_cobra", "name": "Shelby Cobra 427", "desc": "Brutal pre-war thinking, brutal V8.", "cls": 2, "price": 162000, "body": "roadster", "power": 12.5, "vred": 73.5, "grip": 1.24, "drag": 0.00046, "snd": 0.6, "stripes": "#2f80ff"},
- {"id": "n_ghost", "name": "Rolls-Royce Ghost", "desc": "Silent, serene, surprisingly fast.", "cls": 1, "price": 162000, "body": "sedan", "power": 11.5, "vred": 69.3, "grip": 1.24, "drag": 0.00046, "snd": 1.0},
+ {"id": "n_ghost", "name": "Rolls-Royce Ghost", "desc": "Silent, serene, surprisingly fast.", "cls": 2, "price": 162000, "body": "sedan", "power": 11.5, "vred": 69.3, "grip": 1.24, "drag": 0.00046, "snd": 1},
  {"id": "n_rs3", "name": "Audi RS3", "desc": "Five-cylinder shout.", "cls": 3, "price": 164000, "body": "hatch", "power": 13.2, "vred": 85.9, "grip": 1.62, "drag": 0.00048, "snd": 1.2, "spoiler": "wing", "rim": "black", "turbo": true},
- {"id": "n_maybach", "name": "Maybach S 680", "desc": "Chauffeur not included.", "cls": 2, "price": 166000, "body": "sedan", "power": 12.0, "vred": 69.3, "grip": 1.22, "drag": 0.00046, "snd": 1.0},
- {"id": "viper", "name": "Dodge Viper ACR", "desc": "Brutal power, twitchy tail.", "cls": 3, "price": 168000, "body": "super", "power": 14.3, "vred": 79.0, "grip": 1.52, "drag": 0.0004, "snd": 0.9, "spoiler": "gt", "rim": "black", "scoop": true, "turbo": true},
+ {"id": "n_maybach", "name": "Maybach S 680", "desc": "Chauffeur not included.", "cls": 2, "price": 166000, "body": "sedan", "power": 12, "vred": 69.3, "grip": 1.22, "drag": 0.00046, "snd": 1},
+ {"id": "viper", "name": "Dodge Viper ACR", "desc": "Brutal power, twitchy tail.", "cls": 3, "price": 168000, "body": "super", "power": 14.3, "vred": 79, "grip": 1.52, "drag": 0.0004, "snd": 0.9, "spoiler": "gt", "rim": "black", "scoop": true, "turbo": true},
  {"id": "n_m3p", "name": "Tesla Model 3 Performance", "desc": "Quick, quiet and easy.", "cls": 3, "price": 171000, "body": "sedan", "power": 14.9, "vred": 72.3, "grip": 1.52, "drag": 0.00046, "snd": 2.1, "elec": true},
- {"id": "n_giulia", "name": "Alfa Romeo Giulia Quadrifoglio", "desc": "Italian sports sedan with a Ferrari-derived V6.", "cls": 3, "price": 174000, "body": "sedan", "power": 13.0, "vred": 93.9, "grip": 1.56, "drag": 0.000432, "snd": 1.0, "spoiler": "lip", "rim": "gold", "turbo": true},
- {"id": "n_phantom8", "name": "Rolls-Royce Phantom", "desc": "Pure comfort, pure presence.", "cls": 1, "price": 175000, "body": "sedan", "power": 10.8, "vred": 69.3, "grip": 1.2, "drag": 0.00046, "snd": 1.0},
+ {"id": "n_giulia", "name": "Alfa Romeo Giulia Quadrifoglio", "desc": "Italian sports sedan with a Ferrari-derived V6.", "cls": 3, "price": 174000, "body": "sedan", "power": 13, "vred": 93.9, "grip": 1.56, "drag": 0.000432, "snd": 1, "spoiler": "lip", "rim": "gold", "turbo": true},
+ {"id": "n_phantom8", "name": "Rolls-Royce Phantom", "desc": "Pure comfort, pure presence.", "cls": 1, "price": 175000, "body": "sedan", "power": 10.8, "vred": 69.3, "grip": 1.2, "drag": 0.00046, "snd": 1},
  {"id": "n_bentayga", "name": "Bentley Bentayga", "desc": "Luxury SUV. Absurdly quick.", "cls": 3, "price": 176000, "body": "suv", "power": 12.8, "vred": 91.9, "grip": 1.36, "drag": 0.000426, "snd": 0.8, "turbo": true},
+ {"id": "m_mulsanne", "name": "Bentley Mulsanne Speed", "desc": "Twin-turbo V8 limousine.", "cls": 2, "price": 178000, "body": "sedan", "power": 11.3, "vred": 93.5, "grip": 1.24, "drag": 0.000382, "snd": 1, "turbo": true},
  {"id": "n_zl1", "name": "Chevrolet Camaro ZL1", "desc": "Track-ready muscle.", "cls": 3, "price": 178000, "body": "muscle", "power": 13.8, "vred": 101.4, "grip": 1.48, "drag": 0.000442, "snd": 0.7, "spoiler": "gt", "scoop": true},
  {"id": "aurelia", "name": "Aston Martin Vantage", "desc": "Front-engine sports car with a long hood.", "cls": 3, "price": 186000, "body": "gt", "power": 13.6, "vred": 91.8, "grip": 1.54, "drag": 0.00042, "snd": 0.85, "spoiler": "lip"},
- {"id": "n_ctruck", "name": "Tesla Cybertruck", "desc": "Stainless steel and bold.", "cls": 3, "price": 188000, "body": "pickup", "power": 16.8, "vred": 58.0, "grip": 1.28, "drag": 0.0006, "snd": 2.1, "elec": true},
- {"id": "n_m3", "name": "BMW M3", "desc": "The sport sedan standard.", "cls": 3, "price": 188000, "body": "sedan", "power": 13.8, "vred": 80.5, "grip": 1.58, "drag": 0.00046, "snd": 1.0, "spoiler": "lip", "rim": "black", "turbo": true},
- {"id": "n_m4", "name": "BMW M4", "desc": "Coupe version, with a very big grille.", "cls": 3, "price": 188000, "body": "coupe", "power": 13.8, "vred": 80.5, "grip": 1.58, "drag": 0.00044, "snd": 1.0, "spoiler": "lip", "rim": "black", "turbo": true},
- {"id": "n_rs6", "name": "Audi RS6 Avant", "desc": "The wagon that eats supercars.", "cls": 3, "price": 189000, "body": "wagon", "power": 13.6, "vred": 90.5, "grip": 1.52, "drag": 0.000451, "snd": 1.0, "rim": "black", "turbo": true},
+ {"id": "m_gallardo", "name": "Lamborghini Gallardo", "desc": "The first baby Lambo.", "cls": 3, "price": 187000, "body": "super", "power": 13, "vred": 105.4, "grip": 1.62, "drag": 0.0004, "snd": 1.2, "spoiler": "lip"},
+ {"id": "n_ctruck", "name": "Tesla Cybertruck", "desc": "Stainless steel and bold.", "cls": 3, "price": 188000, "body": "pickup", "power": 16.8, "vred": 58, "grip": 1.28, "drag": 0.0006, "snd": 2.1, "elec": true},
+ {"id": "n_m3", "name": "BMW M3", "desc": "The sport sedan standard.", "cls": 3, "price": 188000, "body": "sedan", "power": 13.8, "vred": 80.5, "grip": 1.58, "drag": 0.00046, "snd": 1, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "n_m4", "name": "BMW M4", "desc": "Coupe version, with a very big grille.", "cls": 3, "price": 188000, "body": "coupe", "power": 13.8, "vred": 80.5, "grip": 1.58, "drag": 0.00044, "snd": 1, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "n_rs6", "name": "Audi RS6 Avant", "desc": "The wagon that eats supercars.", "cls": 3, "price": 189000, "body": "wagon", "power": 13.6, "vred": 90.5, "grip": 1.52, "drag": 0.000451, "snd": 1, "rim": "black", "turbo": true},
  {"id": "n_cadv", "name": "Cadillac CT5-V Blackwing", "desc": "Manual gearbox, supercharged V8.", "cls": 3, "price": 198000, "body": "sedan", "power": 13.4, "vred": 99.1, "grip": 1.52, "drag": 0.000406, "snd": 0.7},
- {"id": "n_db11", "name": "Aston Martin DB11", "desc": "Elegant, effortless grand tourer.", "cls": 3, "price": 199000, "body": "gt", "power": 13.0, "vred": 98.4, "grip": 1.54, "drag": 0.000395, "snd": 0.85, "turbo": true},
+ {"id": "n_db11", "name": "Aston Martin DB11", "desc": "Elegant, effortless grand tourer.", "cls": 3, "price": 199000, "body": "gt", "power": 13, "vred": 98.4, "grip": 1.54, "drag": 0.000395, "snd": 0.85, "turbo": true},
+ {"id": "m_miura", "name": "Lamborghini Miura", "desc": "The first supercar.", "cls": 1, "price": 203000, "body": "classic", "power": 9.1, "vred": 83.9, "grip": 1.18, "drag": 0.00035, "snd": 0.9},
  {"id": "n_etrongt", "name": "Audi e-tron GT RS", "desc": "Electric grand tourer.", "cls": 3, "price": 204000, "body": "gt", "power": 14.3, "vred": 69.3, "grip": 1.62, "drag": 0.00042, "snd": 2.1, "rim": "black", "elec": true},
- {"id": "n_m5", "name": "BMW M5", "desc": "Four-door supercar.", "cls": 3, "price": 213000, "body": "sedan", "power": 14.0, "vred": 89.2, "grip": 1.54, "drag": 0.00046, "snd": 1.0, "rim": "black", "turbo": true},
- {"id": "n_e63", "name": "Mercedes-AMG E63 S", "desc": "Big saloon, bigger launch.", "cls": 3, "price": 216000, "body": "sedan", "power": 14.0, "vred": 85.4, "grip": 1.54, "drag": 0.00046, "snd": 0.8, "rim": "black", "turbo": true},
- {"id": "alpine", "name": "Porsche 911 GT3", "desc": "Featherweight track weapon.", "cls": 4, "price": 217000, "body": "coupe", "power": 14.0, "vred": 98.2, "grip": 1.66, "drag": 0.00044, "snd": 1.1, "spoiler": "gt", "rim": "black"},
+ {"id": "m_calt", "name": "Ferrari California T", "desc": "Turbo V8 convertible.", "cls": 3, "price": 205000, "body": "gt", "power": 13.6, "vred": 94.4, "grip": 1.54, "drag": 0.00042, "snd": 1, "turbo": true},
+ {"id": "n_m5", "name": "BMW M5", "desc": "Four-door supercar.", "cls": 3, "price": 213000, "body": "sedan", "power": 14, "vred": 89.2, "grip": 1.54, "drag": 0.00046, "snd": 1, "rim": "black", "turbo": true},
+ {"id": "n_e63", "name": "Mercedes-AMG E63 S", "desc": "Big saloon, bigger launch.", "cls": 3, "price": 216000, "body": "sedan", "power": 14, "vred": 85.4, "grip": 1.54, "drag": 0.00046, "snd": 0.8, "rim": "black", "turbo": true},
+ {"id": "alpine", "name": "Porsche 911 GT3", "desc": "Featherweight track weapon.", "cls": 4, "price": 217000, "body": "coupe", "power": 14, "vred": 98.2, "grip": 1.66, "drag": 0.00044, "snd": 1.1, "spoiler": "gt", "rim": "black"},
  {"id": "n_slr", "name": "Mercedes-Benz SLS AMG", "desc": "Gullwing doors and a huge V8.", "cls": 3, "price": 224000, "body": "gt", "power": 13.2, "vred": 99.7, "grip": 1.56, "drag": 0.00042, "snd": 0.8, "spoiler": "lip"},
- {"id": "n_countach", "name": "Lamborghini Countach", "desc": "Poster car of the eighties.", "cls": 2, "price": 238000, "body": "classic", "power": 11.6, "vred": 91.0, "grip": 1.3, "drag": 0.000422, "snd": 1.0, "spoiler": "wing"},
+ {"id": "m_gta", "name": "Alfa Romeo Giulia GTA", "desc": "Lightweight Giulia.", "cls": 3, "price": 236000, "body": "sedan", "power": 13.6, "vred": 88.1, "grip": 1.6, "drag": 0.00046, "snd": 1, "spoiler": "wing", "rim": "gold", "turbo": true},
+ {"id": "n_countach", "name": "Lamborghini Countach", "desc": "Poster car of the eighties.", "cls": 2, "price": 238000, "body": "classic", "power": 11.6, "vred": 91, "grip": 1.3, "drag": 0.000422, "snd": 1, "spoiler": "wing"},
  {"id": "n_eletre", "name": "Lotus Eletre", "desc": "Lotus goes electric SUV.", "cls": 3, "price": 239000, "body": "suv", "power": 15.4, "vred": 73.5, "grip": 1.46, "drag": 0.00058, "snd": 2.1, "elec": true},
+ {"id": "m_540c", "name": "McLaren 540C", "desc": "Entry-level McLaren.", "cls": 4, "price": 241000, "body": "super", "power": 14, "vred": 90.1, "grip": 1.66, "drag": 0.0004, "snd": 1, "turbo": true},
  {"id": "n_dbx", "name": "Aston Martin DBX707", "desc": "The quickest SUV on the grid.", "cls": 3, "price": 245000, "body": "suv", "power": 14.3, "vred": 98.3, "grip": 1.44, "drag": 0.000482, "snd": 0.8, "turbo": true},
- {"id": "n_ariel", "name": "Ariel Atom", "desc": "Pure speed. No roof, no doors.", "cls": 4, "price": 255000, "body": "roadster", "power": 15.6, "vred": 72.0, "grip": 1.74, "drag": 0.00046, "snd": 1.3, "turbo": true},
+ {"id": "m_granturismo", "name": "Maserati GranTurismo Trofeo", "desc": "Naturally-aspirated V6.", "cls": 4, "price": 249000, "body": "gt", "power": 13.8, "vred": 96.2, "grip": 1.58, "drag": 0.00042, "snd": 1, "spoiler": "lip", "turbo": true},
+ {"id": "n_ariel", "name": "Ariel Atom", "desc": "Pure speed. No roof, no doors.", "cls": 4, "price": 255000, "body": "roadster", "power": 15.6, "vred": 72, "grip": 1.74, "drag": 0.00046, "snd": 1.3, "turbo": true},
  {"id": "spyder", "name": "McLaren 570S Spider", "desc": "Open-top supercar.", "cls": 4, "price": 256000, "body": "roadster", "power": 14.6, "vred": 101.3, "grip": 1.64, "drag": 0.000432, "snd": 1, "rim": "gold", "turbo": true},
- {"id": "phantom", "name": "Bentley Continental GT Speed", "desc": "Luxurious and brutally quick grand tourer.", "cls": 3, "price": 263000, "body": "gt", "power": 13.8, "vred": 105.5, "grip": 1.56, "drag": 0.000395, "snd": 0.85, "spoiler": "gt", "rim": "black"},
- {"id": "pulse", "name": "Porsche Taycan Turbo S", "desc": "Electric grand tourer.", "cls": 4, "price": 268000, "body": "gt", "power": 16.0, "vred": 72.0, "grip": 1.7, "drag": 0.00042, "snd": 2.1, "elec": true},
+ {"id": "m_8c", "name": "Alfa Romeo 8C Competizione", "desc": "Hand-built Alfa coupe.", "cls": 3, "price": 257000, "body": "super", "power": 12.6, "vred": 81, "grip": 1.52, "drag": 0.0004, "snd": 1.1},
+ {"id": "m_ff", "name": "Ferrari FF", "desc": "Four-seat AWD Ferrari.", "cls": 3, "price": 258000, "body": "gt", "power": 13.4, "vred": 112.5, "grip": 1.5, "drag": 0.000395, "snd": 1},
+ {"id": "m_m8", "name": "BMW M8 Competition", "desc": "Big and brutal.", "cls": 4, "price": 260000, "body": "coupe", "power": 14.6, "vred": 84.5, "grip": 1.52, "drag": 0.00044, "snd": 0.8, "turbo": true},
+ {"id": "phantom", "name": "Bentley Continental GT Speed", "desc": "Luxurious and brutally quick grand tourer.", "cls": 4, "price": 263000, "body": "gt", "power": 13.8, "vred": 105.5, "grip": 1.56, "drag": 0.000395, "snd": 0.85, "spoiler": "gt", "rim": "black"},
+ {"id": "pulse", "name": "Porsche Taycan Turbo S", "desc": "Electric grand tourer.", "cls": 4, "price": 268000, "body": "gt", "power": 16, "vred": 72, "grip": 1.7, "drag": 0.00042, "snd": 2.1, "elec": true},
+ {"id": "m_flyingspur", "name": "Bentley Flying Spur", "desc": "W12 sedan.", "cls": 3, "price": 272000, "body": "sedan", "power": 13.2, "vred": 104.4, "grip": 1.34, "drag": 0.000382, "snd": 1, "turbo": true},
  {"id": "corvo", "name": "Audi R8 V10", "desc": "Everyday supercar.", "cls": 4, "price": 278000, "body": "super", "power": 14.9, "vred": 93.2, "grip": 1.64, "drag": 0.0004, "snd": 0.95, "spoiler": "wing", "rim": "black"},
  {"id": "spada", "name": "Ferrari 488 GTB", "desc": "Mid-engine exotic with a glorious sound.", "cls": 4, "price": 284000, "body": "super", "power": 15.2, "vred": 91.5, "grip": 1.6, "drag": 0.0004, "snd": 1.1, "spoiler": "wing", "rim": "gold"},
- {"id": "n_purosangue", "name": "Ferrari Purosangue", "desc": "The first four-door Ferrari.", "cls": 3, "price": 286000, "body": "suv", "power": 14.3, "vred": 98.3, "grip": 1.46, "drag": 0.000482, "snd": 1.0},
- {"id": "n_roma", "name": "Ferrari Roma", "desc": "La Nuova Dolce Vita.", "cls": 3, "price": 287000, "body": "gt", "power": 14.0, "vred": 94.4, "grip": 1.6, "drag": 0.00042, "snd": 1.0, "spoiler": "lip", "rim": "gold", "turbo": true},
+ {"id": "m_mclgt", "name": "McLaren GT", "desc": "Everyday McLaren.", "cls": 4, "price": 285000, "body": "gt", "power": 14.6, "vred": 95.9, "grip": 1.58, "drag": 0.00042, "snd": 1, "turbo": true},
+ {"id": "n_purosangue", "name": "Ferrari Purosangue", "desc": "The first four-door Ferrari.", "cls": 3, "price": 286000, "body": "suv", "power": 14.3, "vred": 98.3, "grip": 1.46, "drag": 0.000482, "snd": 1},
+ {"id": "n_roma", "name": "Ferrari Roma", "desc": "La Nuova Dolce Vita.", "cls": 4, "price": 287000, "body": "gt", "power": 14, "vred": 94.4, "grip": 1.6, "drag": 0.00042, "snd": 1, "spoiler": "lip", "rim": "gold", "turbo": true},
  {"id": "n_vette", "name": "Chevrolet Corvette Stingray", "desc": "Mid-engine American supercar.", "cls": 4, "price": 290000, "body": "super", "power": 15.6, "vred": 86.5, "grip": 1.62, "drag": 0.0004, "snd": 0.8, "spoiler": "lip"},
  {"id": "n_lola", "name": "Radical SR3", "desc": "Track day special.", "cls": 4, "price": 296000, "body": "lmp", "power": 15.2, "vred": 69.3, "grip": 1.84, "drag": 0.00034, "snd": 1.4, "spoiler": "gt"},
  {"id": "n_gt63", "name": "Mercedes-AMG GT 63 S", "desc": "Four-door GT with supercar pace.", "cls": 4, "price": 299000, "body": "gt", "power": 14.6, "vred": 87.3, "grip": 1.6, "drag": 0.00042, "snd": 0.8, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "m_gtc4", "name": "Ferrari GTC4Lusso", "desc": "Family Ferrari.", "cls": 3, "price": 300000, "body": "gt", "power": 14, "vred": 94.4, "grip": 1.52, "drag": 0.00042, "snd": 1},
  {"id": "n_cgt", "name": "Porsche Carrera GT", "desc": "V10 and a manual. No traction control.", "cls": 4, "price": 300000, "body": "super", "power": 13.8, "vred": 100.8, "grip": 1.64, "drag": 0.0004, "snd": 1.3, "spoiler": "gt"},
- {"id": "n_pana", "name": "Porsche Panamera Turbo S", "desc": "Four-door GT with rocket pace.", "cls": 4, "price": 300000, "body": "gt", "power": 14.9, "vred": 87.3, "grip": 1.62, "drag": 0.00042, "snd": 1.0, "spoiler": "lip", "rim": "black", "turbo": true},
- {"id": "n_lfa", "name": "Lexus LFA", "desc": "V10 shriek, carbon bones.", "cls": 3, "price": 305000, "body": "super", "power": 13.6, "vred": 98.0, "grip": 1.6, "drag": 0.0004, "snd": 1.7, "spoiler": "gt"},
+ {"id": "n_pana", "name": "Porsche Panamera Turbo S", "desc": "Four-door GT with rocket pace.", "cls": 4, "price": 300000, "body": "gt", "power": 14.9, "vred": 87.3, "grip": 1.62, "drag": 0.00042, "snd": 1, "spoiler": "lip", "rim": "black", "turbo": true},
+ {"id": "m_599", "name": "Ferrari 599 GTB", "desc": "V12 grand tourer.", "cls": 4, "price": 305000, "body": "gt", "power": 14.3, "vred": 102.4, "grip": 1.62, "drag": 0.00042, "snd": 1, "spoiler": "lip"},
+ {"id": "m_r8gt", "name": "Audi R8 GT", "desc": "Lighter, sharper R8.", "cls": 4, "price": 305000, "body": "super", "power": 14, "vred": 96.9, "grip": 1.68, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black"},
+ {"id": "n_lfa", "name": "Lexus LFA", "desc": "V10 shriek, carbon bones.", "cls": 4, "price": 305000, "body": "super", "power": 13.6, "vred": 98, "grip": 1.6, "drag": 0.0004, "snd": 1.7, "spoiler": "gt"},
  {"id": "fuji", "name": "Nissan GT-R", "desc": "All-wheel-drive monster. Grips everything.", "cls": 4, "price": 320000, "body": "coupe", "power": 15.6, "vred": 87.3, "grip": 1.7, "drag": 0.00044, "snd": 1.2, "spoiler": "wing", "rim": "gold", "turbo": true},
  {"id": "n_959", "name": "Porsche 959", "desc": "Technology demonstrator from 1987.", "cls": 3, "price": 320000, "body": "classic", "power": 13.4, "vred": 97.9, "grip": 1.52, "drag": 0.000422, "snd": 0.9, "spoiler": "wing", "turbo": true},
- {"id": "lynx", "name": "Lamborghini Huracán Performante", "desc": "Track-focused supercar.", "cls": 4, "price": 330000, "body": "super", "power": 15.6, "vred": 90.3, "grip": 1.68, "drag": 0.0004, "snd": 1.05, "spoiler": "gt", "stripes": "#f4f4f2"},
+ {"id": "lynx", "name": "Lamborghini Huracán Performante", "desc": "Track-focused supercar.", "cls": 5, "price": 330000, "body": "super", "power": 15.6, "vred": 90.3, "grip": 1.68, "drag": 0.0004, "snd": 1.05, "spoiler": "gt", "stripes": "#f4f4f2"},
+ {"id": "m_diablo", "name": "Lamborghini Diablo VT", "desc": "Nineties wedge.", "cls": 3, "price": 330000, "body": "classic", "power": 12.8, "vred": 106.8, "grip": 1.4, "drag": 0.000396, "snd": 0.9, "spoiler": "wing"},
+ {"id": "m_murci", "name": "Lamborghini Murciélago LP670", "desc": "Scissor doors and a V12.", "cls": 4, "price": 330000, "body": "super", "power": 14, "vred": 115.3, "grip": 1.62, "drag": 0.0004, "snd": 1, "spoiler": "lip"},
  {"id": "n_f40", "name": "Ferrari F40", "desc": "Raw twin-turbo legend.", "cls": 3, "price": 335000, "body": "classic", "power": 12.6, "vred": 107.1, "grip": 1.4, "drag": 0.000396, "snd": 0.9, "spoiler": "gt", "rim": "gold", "stripes": "#f4f4f2", "turbo": true},
- {"id": "n_dbs", "name": "Aston Martin DBS Superleggera", "desc": "Brutal and beautiful.", "cls": 4, "price": 340000, "body": "gt", "power": 14.0, "vred": 108.9, "grip": 1.6, "drag": 0.000395, "snd": 0.85, "spoiler": "lip", "turbo": true},
- {"id": "ghost", "name": "Ford GT", "desc": "Road-legal endurance racer.", "cls": 4, "price": 350000, "body": "super", "power": 15.2, "vred": 105.8, "grip": 1.72, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "stripes": "#111111"},
+ {"id": "n_dbs", "name": "Aston Martin DBS Superleggera", "desc": "Brutal and beautiful.", "cls": 4, "price": 340000, "body": "gt", "power": 14, "vred": 108.9, "grip": 1.6, "drag": 0.000395, "snd": 0.85, "spoiler": "lip", "turbo": true},
+ {"id": "ghost", "name": "Ford GT", "desc": "Road-legal endurance racer.", "cls": 5, "price": 350000, "body": "super", "power": 15.2, "vred": 105.8, "grip": 1.72, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "stripes": "#111111"},
  {"id": "n_modx", "name": "Tesla Model X Plaid", "desc": "Falcon doors, silly pace.", "cls": 4, "price": 350000, "body": "suv", "power": 17.2, "vred": 72.8, "grip": 1.44, "drag": 0.00058, "snd": 2.1, "elec": true},
- {"id": "tempest", "name": "Ferrari F8 Tributo", "desc": "Wildly fast, wildly loud.", "cls": 4, "price": 350000, "body": "super", "power": 15.6, "vred": 96.2, "grip": 1.66, "drag": 0.0004, "snd": 0.9, "spoiler": "gt", "scoop": true, "turbo": true},
- {"id": "apex", "name": "McLaren 720S", "desc": "Mid-engine supercar. Balanced at the limit.", "cls": 4, "price": 365000, "body": "super", "power": 16.0, "vred": 94.8, "grip": 1.62, "drag": 0.0004, "snd": 1, "spoiler": "wing", "turbo": true},
- {"id": "n_nsx", "name": "Honda NSX", "desc": "Hybrid supercar from Japan.", "cls": 4, "price": 365000, "body": "super", "power": 15.6, "vred": 85.3, "grip": 1.68, "drag": 0.0004, "snd": 1.0, "spoiler": "lip", "rim": "black"},
- {"id": "n_sto", "name": "Lamborghini Huracán STO", "desc": "Road-legal race car.", "cls": 4, "price": 415000, "body": "super", "power": 15.2, "vred": 86.0, "grip": 1.8, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black"},
- {"id": "n_artura", "name": "McLaren Artura", "desc": "Hybrid V6 McLaren.", "cls": 4, "price": 420000, "body": "super", "power": 15.2, "vred": 91.5, "grip": 1.72, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "turbo": true},
- {"id": "n_600lt", "name": "McLaren 600LT", "desc": "Short-tail track weapon.", "cls": 4, "price": 440000, "body": "super", "power": 15.6, "vred": 91.0, "grip": 1.76, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_mc20", "name": "Maserati MC20", "desc": "Maserati returns to supercars.", "cls": 4, "price": 475000, "body": "super", "power": 15.6, "vred": 90.3, "grip": 1.7, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_zr1", "name": "Chevrolet Corvette ZR1", "desc": "Supercharged and furious.", "cls": 4, "price": 480000, "body": "super", "power": 15.8, "vred": 95.2, "grip": 1.72, "drag": 0.0004, "snd": 0.8, "spoiler": "gt", "scoop": true},
- {"id": "n_911t", "name": "Porsche 911 Turbo S", "desc": "All-wheel-drive launch control special.", "cls": 4, "price": 485000, "body": "coupe", "power": 16.4, "vred": 92.1, "grip": 1.74, "drag": 0.00044, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_z06", "name": "Chevrolet Corvette Z06", "desc": "Flat-plane V8 that wails.", "cls": 4, "price": 490000, "body": "super", "power": 16.8, "vred": 87.3, "grip": 1.74, "drag": 0.0004, "snd": 1.1, "spoiler": "gt", "rim": "black"},
- {"id": "eclipse", "name": "Pagani Huayra", "desc": "Carbon-bodied hypercar.", "cls": 5, "price": 500000, "body": "hyper", "power": 16.0, "vred": 109.3, "grip": 1.84, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "black", "stripes": "#111111"},
- {"id": "n_296", "name": "Ferrari 296 GTB", "desc": "Plug-in hybrid V6 Ferrari.", "cls": 4, "price": 505000, "body": "super", "power": 15.6, "vred": 91.5, "grip": 1.74, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "gold", "turbo": true},
- {"id": "vanta", "name": "McLaren Senna", "desc": "Track weapon.", "cls": 5, "price": 510000, "body": "hyper", "power": 16.4, "vred": 94.3, "grip": 1.92, "drag": 0.00036, "snd": 1.1, "spoiler": "gt", "rim": "gold"},
- {"id": "n_gt2rs", "name": "Porsche 911 GT2 RS", "desc": "Widowmaker for the track.", "cls": 5, "price": 545000, "body": "super", "power": 16.0, "vred": 94.3, "grip": 1.82, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_demon", "name": "Dodge Challenger SRT Demon", "desc": "Drag strip monster.", "cls": 4, "price": 550000, "body": "muscle", "power": 18.2, "vred": 74.8, "grip": 1.48, "drag": 0.0005, "snd": 0.55, "spoiler": "lip", "stripes": "#111111", "scoop": true},
- {"id": "n_812", "name": "Ferrari 812 Superfast", "desc": "Front-engine V12 fury.", "cls": 4, "price": 555000, "body": "super", "power": 15.6, "vred": 96.2, "grip": 1.72, "drag": 0.0004, "snd": 1.0, "spoiler": "lip", "rim": "gold"},
- {"id": "n_zonda", "name": "Pagani Zonda", "desc": "Quad-pipe hypercar art.", "cls": 4, "price": 570000, "body": "super", "power": 14.0, "vred": 107.4, "grip": 1.7, "drag": 0.000376, "snd": 1.1, "spoiler": "gt", "rim": "gold"},
- {"id": "n_765lt", "name": "McLaren 765LT", "desc": "Longtail, 755 hp.", "cls": 4, "price": 585000, "body": "super", "power": 16.0, "vred": 91.5, "grip": 1.82, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "nimbus", "name": "Tesla Model S Plaid", "desc": "Electric sedan. Instant torque, huge grip.", "cls": 5, "price": 585000, "body": "sedan", "power": 19.0, "vred": 89.3, "grip": 1.62, "drag": 0.00046, "snd": 2.1, "rim": "black", "elec": true},
- {"id": "n_aventador", "name": "Lamborghini Aventador SVJ", "desc": "V12 hurricane with active aero.", "cls": 5, "price": 615000, "body": "super", "power": 16.0, "vred": 102.1, "grip": 1.78, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "black"},
- {"id": "n_918", "name": "Porsche 918 Spyder", "desc": "Plug-in hybrid hypercar.", "cls": 5, "price": 685000, "body": "hyper", "power": 16.8, "vred": 95.8, "grip": 1.84, "drag": 0.00036, "snd": 1.0, "spoiler": "gt", "rim": "black"},
- {"id": "halo", "name": "Bugatti Chiron", "desc": "Hypercar. Aero for days.", "cls": 5, "price": 735000, "body": "hyper", "power": 17.7, "vred": 141.5, "grip": 1.76, "drag": 0.000338, "snd": 1.1, "spoiler": "gt", "rim": "gold", "turbo": true},
- {"id": "n_enzo", "name": "Ferrari Enzo", "desc": "The first modern flagship Ferrari.", "cls": 4, "price": 755000, "body": "super", "power": 14.0, "vred": 114.0, "grip": 1.78, "drag": 0.000376, "snd": 1.0, "spoiler": "gt", "rim": "gold"},
- {"id": "nova", "name": "Koenigsegg Jesko", "desc": "Lightweight hypercar.", "cls": 5, "price": 760000, "body": "hyper", "power": 17.2, "vred": 146.7, "grip": 1.82, "drag": 0.000299, "snd": 1.1, "spoiler": "gt", "rim": "black"},
- {"id": "zeus", "name": "Aston Martin Valkyrie", "desc": "The ultimate machine.", "cls": 5, "price": 775000, "body": "hyper", "power": 17.2, "vred": 98.5, "grip": 2.1, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#ffcf3f", "turbo": true},
- {"id": "orion", "name": "Peugeot 9X8", "desc": "Hybrid endurance prototype.", "cls": 5, "price": 790000, "body": "lmp", "power": 18.6, "vred": 91.5, "grip": 2.08, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "gold"},
- {"id": "specter", "name": "Toyota GR010 Hybrid", "desc": "Le Mans prototype. Nothing is faster.", "cls": 5, "price": 795000, "body": "lmp", "power": 18.6, "vred": 94.3, "grip": 2.05, "drag": 0.00034, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "photon", "name": "Lotus Evija", "desc": "Electric hypercar.", "cls": 5, "price": 830000, "body": "hyper", "power": 19.5, "vred": 97.0, "grip": 1.9, "drag": 0.00036, "snd": 2.2, "spoiler": "gt", "elec": true},
- {"id": "n_sf90", "name": "Ferrari SF90 Stradale", "desc": "Hybrid, 986 hp, all-wheel drive.", "cls": 5, "price": 885000, "body": "super", "power": 17.2, "vred": 94.3, "grip": 1.84, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "gold", "turbo": true},
- {"id": "n_revuelto", "name": "Lamborghini Revuelto", "desc": "Hybrid V12 flagship.", "cls": 5, "price": 950000, "body": "super", "power": 17.2, "vred": 97.0, "grip": 1.8, "drag": 0.0004, "snd": 1.0, "spoiler": "gt", "rim": "gold"},
- {"id": "emberone", "name": "Rimac Nevera", "desc": "Electric hypercar with violent torque.", "cls": 5, "price": 965000, "body": "super", "power": 20.2, "vred": 135.4, "grip": 1.8, "drag": 0.0004, "snd": 2.1, "rim": "gold", "elec": true},
- {"id": "n_lucid", "name": "Lucid Air Sapphire", "desc": "Electric luxury sedan with hypercar pace.", "cls": 5, "price": 975000, "body": "sedan", "power": 19.5, "vred": 91.5, "grip": 1.62, "drag": 0.00046, "snd": 2.1, "elec": true},
- {"id": "n_rimacc", "name": "Rimac Concept One", "desc": "Electric hypercar prototype.", "cls": 5, "price": 990000, "body": "hyper", "power": 17.2, "vred": 98.5, "grip": 1.76, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "elec": true},
- {"id": "n_p1", "name": "McLaren P1", "desc": "Hybrid hypercar with active aero.", "cls": 5, "price": 1200000, "body": "hyper", "power": 16.0, "vred": 97.0, "grip": 1.88, "drag": 0.00036, "snd": 1.0, "spoiler": "gt", "rim": "black", "turbo": true},
- {"id": "n_veyron", "name": "Bugatti Veyron", "desc": "The car that began the arms race.", "cls": 5, "price": 1250000, "body": "hyper", "power": 17.2, "vred": 160.0, "grip": 1.7, "drag": 0.00036, "snd": 1.0, "spoiler": "gt", "rim": "gold", "turbo": true},
- {"id": "n_vulcan", "name": "Aston Martin Vulcan", "desc": "Track-only V12 monster.", "cls": 5, "price": 1300000, "body": "lmp", "power": 15.6, "vred": 88.8, "grip": 2.0, "drag": 0.00034, "snd": 1.0, "spoiler": "gt", "rim": "gold"},
+ {"id": "tempest", "name": "Ferrari F8 Tributo", "desc": "Wildly fast, wildly loud.", "cls": 5, "price": 350000, "body": "super", "power": 15.6, "vred": 96.2, "grip": 1.66, "drag": 0.0004, "snd": 0.9, "spoiler": "gt", "scoop": true, "turbo": true},
+ {"id": "apex", "name": "McLaren 720S", "desc": "Mid-engine supercar. Balanced at the limit.", "cls": 5, "price": 365000, "body": "super", "power": 16, "vred": 94.8, "grip": 1.62, "drag": 0.0004, "snd": 1, "spoiler": "wing", "turbo": true},
+ {"id": "n_nsx", "name": "Honda NSX", "desc": "Hybrid supercar from Japan.", "cls": 4, "price": 365000, "body": "super", "power": 15.6, "vred": 85.3, "grip": 1.68, "drag": 0.0004, "snd": 1, "spoiler": "lip", "rim": "black"},
+ {"id": "m_458", "name": "Ferrari 458 Italia", "desc": "Flawless V8.", "cls": 4, "price": 370000, "body": "super", "power": 15.2, "vred": 90.3, "grip": 1.7, "drag": 0.0004, "snd": 1.2, "spoiler": "lip", "rim": "gold"},
+ {"id": "n_sto", "name": "Lamborghini Huracán STO", "desc": "Road-legal race car.", "cls": 4, "price": 415000, "body": "super", "power": 15.2, "vred": 86, "grip": 1.8, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black"},
+ {"id": "m_slr", "name": "Mercedes-Benz SLR McLaren", "desc": "Front-engined supercar.", "cls": 3, "price": 420000, "body": "super", "power": 13.2, "vred": 104.1, "grip": 1.56, "drag": 0.000376, "snd": 1, "spoiler": "lip", "scoop": true},
+ {"id": "n_artura", "name": "McLaren Artura", "desc": "Hybrid V6 McLaren.", "cls": 4, "price": 420000, "body": "super", "power": 15.2, "vred": 91.5, "grip": 1.72, "drag": 0.0004, "snd": 1, "spoiler": "gt", "turbo": true},
+ {"id": "m_gtbs", "name": "Mercedes-AMG GT Black Series", "desc": "Track-focused AMG.", "cls": 4, "price": 440000, "body": "gt", "power": 14.6, "vred": 95, "grip": 1.78, "drag": 0.00042, "snd": 0.8, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "m_s1q", "name": "Audi Sport Quattro S1", "desc": "Group B monster.", "cls": 2, "price": 440000, "body": "classic", "power": 13.2, "vred": 58.3, "grip": 1.34, "drag": 0.00054, "snd": 0.9, "spoiler": "wing", "rim": "gold", "stripes": "#f4f4f2", "turbo": true},
+ {"id": "n_600lt", "name": "McLaren 600LT", "desc": "Short-tail track weapon.", "cls": 5, "price": 440000, "body": "super", "power": 15.6, "vred": 91, "grip": 1.76, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "m_288", "name": "Ferrari 288 GTO", "desc": "Original GTO.", "cls": 2, "price": 445000, "body": "classic", "power": 11.3, "vred": 89.7, "grip": 1.32, "drag": 0.000373, "snd": 0.9, "spoiler": "wing", "turbo": true},
+ {"id": "n_mc20", "name": "Maserati MC20", "desc": "Maserati returns to supercars.", "cls": 5, "price": 475000, "body": "super", "power": 15.6, "vred": 90.3, "grip": 1.7, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "n_zr1", "name": "Chevrolet Corvette ZR1", "desc": "Supercharged and furious.", "cls": 5, "price": 480000, "body": "super", "power": 15.8, "vred": 95.2, "grip": 1.72, "drag": 0.0004, "snd": 0.8, "spoiler": "gt", "scoop": true},
+ {"id": "m_acuransx", "name": "Acura NSX Type S", "desc": "Hybrid supercar, final edition.", "cls": 5, "price": 485000, "body": "super", "power": 16.4, "vred": 85.3, "grip": 1.76, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black"},
+ {"id": "n_911t", "name": "Porsche 911 Turbo S", "desc": "All-wheel-drive launch control special.", "cls": 5, "price": 485000, "body": "coupe", "power": 16.4, "vred": 92.1, "grip": 1.74, "drag": 0.00044, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "m_720sp", "name": "McLaren 720S Spider", "desc": "Open-top supercar.", "cls": 5, "price": 490000, "body": "super", "power": 15.6, "vred": 96.9, "grip": 1.74, "drag": 0.0004, "snd": 1, "spoiler": "gt", "turbo": true},
+ {"id": "n_z06", "name": "Chevrolet Corvette Z06", "desc": "Flat-plane V8 that wails.", "cls": 5, "price": 490000, "body": "super", "power": 16.8, "vred": 87.3, "grip": 1.74, "drag": 0.0004, "snd": 1.1, "spoiler": "gt", "rim": "black"},
+ {"id": "eclipse", "name": "Pagani Huayra", "desc": "Carbon-bodied hypercar.", "cls": 5, "price": 500000, "body": "hyper", "power": 16, "vred": 109.3, "grip": 1.84, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "black", "stripes": "#111111"},
+ {"id": "n_296", "name": "Ferrari 296 GTB", "desc": "Plug-in hybrid V6 Ferrari.", "cls": 5, "price": 505000, "body": "super", "power": 15.6, "vred": 91.5, "grip": 1.74, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true},
+ {"id": "vanta", "name": "McLaren Senna", "desc": "Track weapon.", "cls": 6, "price": 510000, "body": "hyper", "power": 16.4, "vred": 94.3, "grip": 1.92, "drag": 0.00036, "snd": 1.1, "spoiler": "gt", "rim": "gold"},
+ {"id": "n_gt2rs", "name": "Porsche 911 GT2 RS", "desc": "Widowmaker for the track.", "cls": 5, "price": 545000, "body": "super", "power": 16, "vred": 94.3, "grip": 1.82, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "n_demon", "name": "Dodge Challenger SRT Demon", "desc": "Drag strip monster.", "cls": 5, "price": 550000, "body": "muscle", "power": 18.2, "vred": 74.8, "grip": 1.48, "drag": 0.0005, "snd": 0.55, "spoiler": "lip", "stripes": "#111111", "scoop": true},
+ {"id": "n_812", "name": "Ferrari 812 Superfast", "desc": "Front-engine V12 fury.", "cls": 5, "price": 555000, "body": "super", "power": 15.6, "vred": 96.2, "grip": 1.72, "drag": 0.0004, "snd": 1, "spoiler": "lip", "rim": "gold"},
+ {"id": "n_zonda", "name": "Pagani Zonda", "desc": "Quad-pipe hypercar art.", "cls": 4, "price": 570000, "body": "super", "power": 14, "vred": 107.4, "grip": 1.7, "drag": 0.000376, "snd": 1.1, "spoiler": "gt", "rim": "gold"},
+ {"id": "n_765lt", "name": "McLaren 765LT", "desc": "Longtail, 755 hp.", "cls": 5, "price": 585000, "body": "super", "power": 16, "vred": 91.5, "grip": 1.82, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "nimbus", "name": "Tesla Model S Plaid", "desc": "Electric sedan. Instant torque, huge grip.", "cls": 6, "price": 585000, "body": "sedan", "power": 19, "vred": 89.3, "grip": 1.62, "drag": 0.00046, "snd": 2.1, "rim": "black", "elec": true},
+ {"id": "n_aventador", "name": "Lamborghini Aventador SVJ", "desc": "V12 hurricane with active aero.", "cls": 5, "price": 615000, "body": "super", "power": 16, "vred": 102.1, "grip": 1.78, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "black"},
+ {"id": "m_xj220", "name": "Jaguar XJ220", "desc": "The world's fastest in 1992.", "cls": 4, "price": 620000, "body": "super", "power": 13.6, "vred": 122.4, "grip": 1.56, "drag": 0.000376, "snd": 1, "spoiler": "gt", "turbo": true},
+ {"id": "n_918", "name": "Porsche 918 Spyder", "desc": "Plug-in hybrid hypercar.", "cls": 6, "price": 685000, "body": "hyper", "power": 16.8, "vred": 95.8, "grip": 1.84, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "black"},
+ {"id": "m_gtr_nismo", "name": "Nissan GT-R Nismo", "desc": "Faster Godzilla.", "cls": 5, "price": 690000, "body": "super", "power": 17.2, "vred": 87.3, "grip": 1.82, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true},
+ {"id": "m_taycanturbogt", "name": "Porsche Taycan Turbo GT", "desc": "Fastest Taycan.", "cls": 6, "price": 690000, "body": "gt", "power": 18.2, "vred": 84.5, "grip": 1.74, "drag": 0.00042, "snd": 2.1, "spoiler": "lip", "elec": true},
+ {"id": "halo", "name": "Bugatti Chiron", "desc": "Hypercar. Aero for days.", "cls": 6, "price": 735000, "body": "hyper", "power": 17.7, "vred": 141.5, "grip": 1.76, "drag": 0.000338, "snd": 1.1, "spoiler": "gt", "rim": "gold", "turbo": true},
+ {"id": "n_enzo", "name": "Ferrari Enzo", "desc": "The first modern flagship Ferrari.", "cls": 4, "price": 755000, "body": "super", "power": 14, "vred": 114, "grip": 1.78, "drag": 0.000376, "snd": 1, "spoiler": "gt", "rim": "gold"},
+ {"id": "nova", "name": "Koenigsegg Jesko", "desc": "Lightweight hypercar.", "cls": 6, "price": 760000, "body": "hyper", "power": 17.2, "vred": 146.7, "grip": 1.82, "drag": 0.000299, "snd": 1.1, "spoiler": "gt", "rim": "black"},
+ {"id": "zeus", "name": "Aston Martin Valkyrie", "desc": "The ultimate machine.", "cls": 6, "price": 775000, "body": "hyper", "power": 17.2, "vred": 98.5, "grip": 2.1, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#ffcf3f", "turbo": true},
+ {"id": "orion", "name": "Peugeot 9X8", "desc": "Hybrid endurance prototype.", "cls": 6, "price": 790000, "body": "lmp", "power": 18.6, "vred": 91.5, "grip": 2.08, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "gold"},
+ {"id": "specter", "name": "Toyota GR010 Hybrid", "desc": "Le Mans prototype. Nothing is faster.", "cls": 6, "price": 795000, "body": "lmp", "power": 18.6, "vred": 94.3, "grip": 2.05, "drag": 0.00034, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "photon", "name": "Lotus Evija", "desc": "Electric hypercar.", "cls": 7, "price": 830000, "body": "hyper", "power": 19.5, "vred": 97, "grip": 1.9, "drag": 0.00036, "snd": 2.2, "spoiler": "gt", "elec": true},
+ {"id": "n_sf90", "name": "Ferrari SF90 Stradale", "desc": "Hybrid, 986 hp, all-wheel drive.", "cls": 6, "price": 885000, "body": "super", "power": 17.2, "vred": 94.3, "grip": 1.84, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true},
+ {"id": "n_revuelto", "name": "Lamborghini Revuelto", "desc": "Hybrid V12 flagship.", "cls": 6, "price": 950000, "body": "super", "power": 17.2, "vred": 97, "grip": 1.8, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "gold"},
+ {"id": "emberone", "name": "Rimac Nevera", "desc": "Electric hypercar with violent torque.", "cls": 7, "price": 965000, "body": "super", "power": 20.2, "vred": 135.4, "grip": 1.8, "drag": 0.0004, "snd": 2.1, "rim": "gold", "elec": true},
+ {"id": "n_lucid", "name": "Lucid Air Sapphire", "desc": "Electric luxury sedan with hypercar pace.", "cls": 6, "price": 975000, "body": "sedan", "power": 19.5, "vred": 91.5, "grip": 1.62, "drag": 0.00046, "snd": 2.1, "elec": true},
+ {"id": "n_rimacc", "name": "Rimac Concept One", "desc": "Electric hypercar prototype.", "cls": 6, "price": 990000, "body": "hyper", "power": 17.2, "vred": 98.5, "grip": 1.76, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "elec": true},
+ {"id": "m_one77", "name": "Aston Martin One-77", "desc": "Hand-built V12 hypercar.", "cls": 4, "price": 1050000, "body": "super", "power": 13.8, "vred": 111.3, "grip": 1.72, "drag": 0.000353, "snd": 1, "spoiler": "gt"},
+ {"id": "n_p1", "name": "McLaren P1", "desc": "Hybrid hypercar with active aero.", "cls": 5, "price": 1200000, "body": "hyper", "power": 16, "vred": 97, "grip": 1.88, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true},
+ {"id": "n_veyron", "name": "Bugatti Veyron", "desc": "The car that began the arms race.", "cls": 6, "price": 1250000, "body": "hyper", "power": 17.2, "vred": 160, "grip": 1.7, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true},
+ {"id": "n_vulcan", "name": "Aston Martin Vulcan", "desc": "Track-only V12 monster.", "cls": 5, "price": 1300000, "body": "lmp", "power": 15.6, "vred": 88.8, "grip": 2, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "gold"},
  {"id": "n_300sl", "name": "Mercedes-Benz 300 SL Gullwing", "desc": "The original supercar.", "cls": 0, "price": 1500000, "body": "classic", "power": 8.3, "vred": 74.3, "grip": 1.15, "drag": 0.00035, "snd": 0.9, "rim": "gold"},
- {"id": "daytona", "name": "Ferrari Daytona SP3", "desc": "Open-top Icona with a V12 and a price to match.", "cls": 5, "price": 2000000, "body": "hyper", "power": 15.8, "vred": 94.3, "grip": 2.12, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
- {"id": "n_laferrari", "name": "Ferrari LaFerrari", "desc": "Hybrid hypercar from Maranello.", "cls": 5, "price": 2000000, "body": "hyper", "power": 17.7, "vred": 97.0, "grip": 1.86, "drag": 0.00036, "snd": 1.0, "spoiler": "gt", "rim": "gold", "ultra": true},
- {"id": "n_roadster", "name": "Tesla Roadster", "desc": "Promised rocket thrust.", "cls": 5, "price": 2350000, "body": "roadster", "power": 20.2, "vred": 139.1, "grip": 1.8, "drag": 0.000432, "snd": 2.1, "rim": "black", "elec": true, "ultra": true},
- {"id": "utopia", "name": "Pagani Utopia", "desc": "Hand-built V12 art that happens to be savagely quick.", "cls": 5, "price": 2600000, "body": "hyper", "power": 16.0, "vred": 97.0, "grip": 2.15, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
- {"id": "n_gemera", "name": "Koenigsegg Gemera", "desc": "Four-seat megacar.", "cls": 5, "price": 2900000, "body": "hyper", "power": 20.2, "vred": 111.0, "grip": 1.88, "drag": 0.00036, "snd": 1.0, "spoiler": "gt", "rim": "black", "ultra": true},
- {"id": "amgone", "name": "Mercedes-AMG One", "desc": "A Formula 1 hybrid engine with number plates.", "cls": 5, "price": 3500000, "body": "hyper", "power": 15.6, "vred": 97.8, "grip": 2.18, "drag": 0.00036, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
- {"id": "bolide", "name": "Bugatti Bolide", "desc": "Track-only W16 monster, built around the engine.", "cls": 5, "price": 4700000, "body": "lmp", "power": 18.6, "vred": 156.2, "grip": 2.22, "drag": 0.000282, "snd": 1.2, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
+ {"id": "daytona", "name": "Ferrari Daytona SP3", "desc": "Open-top Icona with a V12 and a price to match.", "cls": 6, "price": 2000000, "body": "hyper", "power": 15.8, "vred": 94.3, "grip": 2.12, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_monza", "name": "Ferrari Monza SP2", "desc": "Open-cockpit Icona.", "cls": 4, "price": 2000000, "body": "hyper", "power": 15.6, "vred": 83.3, "grip": 1.7, "drag": 0.00036, "snd": 1, "spoiler": "lip", "rim": "gold", "ultra": true},
+ {"id": "m_t33", "name": "Gordon Murray T.33", "desc": "Naturally aspirated V12.", "cls": 5, "price": 2000000, "body": "hyper", "power": 15.2, "vred": 91.5, "grip": 1.84, "drag": 0.00036, "snd": 1, "spoiler": "gt", "ultra": true},
+ {"id": "m_tuatara", "name": "SSC Tuatara", "desc": "Record-chasing American hypercar.", "cls": 7, "price": 2000000, "body": "hyper", "power": 17.2, "vred": 154.6, "grip": 1.84, "drag": 0.000281, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "n_laferrari", "name": "Ferrari LaFerrari", "desc": "Hybrid hypercar from Maranello.", "cls": 6, "price": 2000000, "body": "hyper", "power": 17.7, "vred": 97, "grip": 1.86, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_f5", "name": "Hennessey Venom F5", "desc": "American 1,800 hp monster.", "cls": 7, "price": 2100000, "body": "hyper", "power": 16.8, "vred": 152.4, "grip": 1.86, "drag": 0.000233, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_tsrs", "name": "Zenvo TSR-S", "desc": "Danish hypercar with a movable wing.", "cls": 5, "price": 2100000, "body": "hyper", "power": 16, "vred": 91.5, "grip": 1.96, "drag": 0.00036, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_battista", "name": "Pininfarina Battista", "desc": "Electric 1,900 hp.", "cls": 7, "price": 2200000, "body": "hyper", "power": 20.2, "vred": 97, "grip": 1.96, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "elec": true, "ultra": true},
+ {"id": "m_bt62", "name": "Brabham BT62", "desc": "Aussie track-only monster.", "cls": 6, "price": 2200000, "body": "lmp", "power": 16.8, "vred": 83.3, "grip": 2.04, "drag": 0.00034, "snd": 1, "spoiler": "gt", "ultra": true},
+ {"id": "m_czinger", "name": "Czinger 21C", "desc": "3D-printed hybrid.", "cls": 7, "price": 2200000, "body": "hyper", "power": 20.2, "vred": 138.6, "grip": 2, "drag": 0.00036, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_vayanne", "name": "Deus Vayanne", "desc": "Austrian electric hypercar.", "cls": 7, "price": 2200000, "body": "hyper", "power": 18.2, "vred": 120.5, "grip": 1.92, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "elec": true, "ultra": true},
+ {"id": "m_speedtail", "name": "McLaren Speedtail", "desc": "Three-seat hypercar.", "cls": 6, "price": 2300000, "body": "hyper", "power": 15.6, "vred": 132.2, "grip": 1.8, "drag": 0.000318, "snd": 1, "spoiler": "lip", "ultra": true},
+ {"id": "n_roadster", "name": "Tesla Roadster", "desc": "Promised rocket thrust.", "cls": 7, "price": 2350000, "body": "roadster", "power": 20.2, "vred": 139.1, "grip": 1.8, "drag": 0.000432, "snd": 2.1, "rim": "black", "elec": true, "ultra": true},
+ {"id": "m_agera", "name": "Koenigsegg Agera RS", "desc": "Record-setting Swede.", "cls": 6, "price": 2500000, "body": "hyper", "power": 16, "vred": 145.6, "grip": 1.86, "drag": 0.000264, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_valhalla", "name": "Aston Martin Valhalla", "desc": "Mid-engine hybrid Aston.", "cls": 6, "price": 2500000, "body": "hyper", "power": 17.2, "vred": 97, "grip": 1.9, "drag": 0.00036, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_countachlpi", "name": "Lamborghini Countach LPI 800-4", "desc": "Modern Countach reborn.", "cls": 5, "price": 2600000, "body": "hyper", "power": 16, "vred": 98.5, "grip": 1.86, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "utopia", "name": "Pagani Utopia", "desc": "Hand-built V12 art that happens to be savagely quick.", "cls": 6, "price": 2600000, "body": "hyper", "power": 16, "vred": 97, "grip": 2.15, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_apollo", "name": "Apollo Intensa Emozione", "desc": "Naturally-aspirated V12 screamer.", "cls": 6, "price": 2700000, "body": "hyper", "power": 16.4, "vred": 93, "grip": 1.96, "drag": 0.00036, "snd": 1.4, "spoiler": "gt", "ultra": true},
+ {"id": "m_senna_gtr", "name": "McLaren Senna GTR", "desc": "Track-only Senna.", "cls": 6, "price": 2800000, "body": "lmp", "power": 16.8, "vred": 94.3, "grip": 2.1, "drag": 0.00034, "snd": 1, "spoiler": "gt", "ultra": true},
+ {"id": "n_gemera", "name": "Koenigsegg Gemera", "desc": "Four-seat megacar.", "cls": 7, "price": 2900000, "body": "hyper", "power": 20.2, "vred": 111, "grip": 1.88, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "black", "ultra": true},
+ {"id": "m_huayrar", "name": "Pagani Huayra R", "desc": "Track-only V12 shriek.", "cls": 6, "price": 3100000, "body": "lmp", "power": 16.8, "vred": 102.8, "grip": 2.06, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_owl", "name": "Aspark Owl", "desc": "Japanese electric hypercar.", "cls": 7, "price": 3100000, "body": "hyper", "power": 22, "vred": 111, "grip": 1.94, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "elec": true, "ultra": true},
+ {"id": "m_t50", "name": "Gordon Murray T.50", "desc": "Fan-car hypercar with a manual.", "cls": 5, "price": 3100000, "body": "hyper", "power": 16, "vred": 100.3, "grip": 1.9, "drag": 0.00036, "snd": 1, "spoiler": "gt", "ultra": true},
+ {"id": "m_f1_lotus72", "name": "Lotus 72", "desc": "1970 wedge that rewrote the rules.", "cls": 4, "price": 3200000, "body": "f1", "power": 13.6, "vred": 79.0, "grip": 1.8, "drag": 0.00032, "snd": 1.6, "stripes": "#d4af37", "paint": "#15151a", "tyre": "#f4f4f2", "ultra": true},
+ {"id": "m_lykan", "name": "Lykan HyperSport", "desc": "Diamond headlights, movie star.", "cls": 5, "price": 3400000, "body": "hyper", "power": 16, "vred": 128.2, "grip": 1.74, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "amgone", "name": "Mercedes-AMG One", "desc": "A Formula 1 hybrid engine with number plates.", "cls": 6, "price": 3500000, "body": "hyper", "power": 15.6, "vred": 97.8, "grip": 2.18, "drag": 0.00036, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
+ {"id": "m_huayrabc", "name": "Pagani Huayra Roadster BC", "desc": "Carbon wizardry.", "cls": 5, "price": 3500000, "body": "hyper", "power": 15.6, "vred": 112.8, "grip": 1.9, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_sian", "name": "Lamborghini Sian FKP 37", "desc": "Hybrid supercapacitor V12.", "cls": 5, "price": 3600000, "body": "hyper", "power": 16, "vred": 97, "grip": 1.88, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_cc850", "name": "Koenigsegg CC850", "desc": "Manual-looking, auto-shifting masterpiece.", "cls": 7, "price": 3650000, "body": "hyper", "power": 17.2, "vred": 144.5, "grip": 1.9, "drag": 0.000281, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_f80", "name": "Ferrari F80", "desc": "Hybrid V6, 1,200 hp.", "cls": 7, "price": 3900000, "body": "hyper", "power": 19, "vred": 97, "grip": 1.96, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_ss300", "name": "Bugatti Chiron Super Sport 300+", "desc": "The first 300 mph road car.", "cls": 7, "price": 3900000, "body": "hyper", "power": 17.7, "vred": 147.9, "grip": 1.84, "drag": 0.000233, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_one1", "name": "Koenigsegg One:1", "desc": "One horsepower per kilogram.", "cls": 6, "price": 4000000, "body": "hyper", "power": 16, "vred": 155.6, "grip": 1.88, "drag": 0.000281, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_r390", "name": "Nissan R390 GT1", "desc": "Road-going GT1 homologation.", "cls": 5, "price": 4000000, "body": "lmp", "power": 14.6, "vred": 94.3, "grip": 1.86, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_victor", "name": "Aston Martin Victor", "desc": "One-off V12, hand-built.", "cls": 5, "price": 4000000, "body": "hyper", "power": 15.6, "vred": 88.8, "grip": 1.84, "drag": 0.00036, "snd": 1, "spoiler": "lip", "ultra": true},
+ {"id": "m_tourbillon", "name": "Bugatti Tourbillon", "desc": "V16 hybrid successor.", "cls": 7, "price": 4100000, "body": "hyper", "power": 19.5, "vred": 158.8, "grip": 1.94, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_f1_312t", "name": "Ferrari 312T", "desc": "1975 flat-12 title winner.", "cls": 4, "price": 4200000, "body": "f1", "power": 14.0, "vred": 83.3, "grip": 1.9, "drag": 0.00032, "snd": 1.8, "stripes": "#f4f4f2", "paint": "#c8102e", "tyre": "#f4f4f2", "ultra": true},
+ {"id": "m_gtone", "name": "Toyota GT-One", "desc": "Le Mans prototype in road car form.", "cls": 5, "price": 4500000, "body": "lmp", "power": 15.2, "vred": 97, "grip": 1.9, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "bolide", "name": "Bugatti Bolide", "desc": "Track-only W16 monster, built around the engine.", "cls": 7, "price": 4700000, "body": "lmp", "power": 18.6, "vred": 156.2, "grip": 2.22, "drag": 0.000282, "snd": 1.2, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
+ {"id": "m_f1_fw14b", "name": "Williams FW14B", "desc": "1992 active-suspension champion.", "cls": 5, "price": 4800000, "body": "f1", "power": 15.6, "vred": 91.5, "grip": 2.1, "drag": 0.00032, "snd": 2.1, "stripes": "#f4f4f2", "paint": "#1c4fb0", "tyre": "#f2c400", "ultra": true},
+ {"id": "m_clkgtr", "name": "Mercedes-AMG CLK GTR", "desc": "Road-legal GT1 racer.", "cls": 4, "price": 4850000, "body": "super", "power": 13.2, "vred": 96.1, "grip": 1.72, "drag": 0.0004, "snd": 1, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_787b", "name": "Mazda 787B", "desc": "Rotary Le Mans winner.", "cls": 4, "price": 5000000, "body": "lmp", "power": 13.8, "vred": 94.3, "grip": 1.84, "drag": 0.00034, "snd": 1.8, "spoiler": "gt", "ultra": true},
+ {"id": "m_mistral", "name": "Bugatti Mistral", "desc": "Open-top W16 farewell.", "cls": 6, "price": 5000000, "body": "hyper", "power": 17.7, "vred": 141.5, "grip": 1.86, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_f1_mp44", "name": "McLaren MP4/4", "desc": "1988 turbo legend, 15 wins from 16 races.", "cls": 5, "price": 5500000, "body": "f1", "power": 15.2, "vred": 88.8, "grip": 2.0, "drag": 0.00032, "snd": 1.4, "stripes": "#c8102e", "paint": "#f4f4f2", "tyre": "#f2c400", "ultra": true},
+ {"id": "m_divo", "name": "Bugatti Divo", "desc": "Cornering-focused Chiron.", "cls": 6, "price": 5800000, "body": "hyper", "power": 17.7, "vred": 106.3, "grip": 1.92, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_962", "name": "Porsche 962", "desc": "Group C legend.", "cls": 5, "price": 6000000, "body": "lmp", "power": 14.6, "vred": 97, "grip": 1.9, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_r18", "name": "Audi R18 e-tron quattro", "desc": "Hybrid diesel winner.", "cls": 6, "price": 6000000, "body": "lmp", "power": 17.7, "vred": 91.5, "grip": 2.12, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_rb17", "name": "Red Bull RB17", "desc": "Adrian Newey's track hypercar.", "cls": 7, "price": 6000000, "body": "lmp", "power": 20.2, "vred": 102.8, "grip": 2.2, "drag": 0.00034, "snd": 1, "spoiler": "gt", "ultra": true},
  {"id": "n_gt40", "name": "Ford GT40", "desc": "Le Mans legend, four-time winner.", "cls": 2, "price": 6000000, "body": "classic", "power": 11.8, "vred": 103.2, "grip": 1.32, "drag": 0.000373, "snd": 0.9, "spoiler": "lip", "ultra": true},
- {"id": "regera", "name": "Koenigsegg Regera", "desc": "Direct-drive hybrid with no gearbox drama.", "cls": 5, "price": 6500000, "body": "hyper", "power": 16.0, "vred": 137.6, "grip": 2.2, "drag": 0.000318, "snd": 1.3, "spoiler": "gt", "rim": "gold", "ultra": true},
- {"id": "n_250gto", "name": "Ferrari 250 GTO", "desc": "The ultimate collectible. Priceless.", "cls": 1, "price": 9000000, "body": "classic", "power": 9.9, "vred": 81.9, "grip": 1.28, "drag": 0.000373, "snd": 1.0, "spoiler": "lip", "rim": "gold", "ultra": true},
- {"id": "solus", "name": "McLaren Solus GT", "desc": "Single-seat fighter jet for the road.", "cls": 5, "price": 9000000, "body": "lmp", "power": 17.2, "vred": 88.8, "grip": 2.26, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "black", "ultra": true},
- {"id": "essenza", "name": "Lamborghini Essenza SCV12", "desc": "Screaming V12 track weapon.", "cls": 5, "price": 12000000, "body": "lmp", "power": 17.2, "vred": 94.3, "grip": 2.3, "drag": 0.00034, "snd": 1.2, "spoiler": "gt", "rim": "gold", "ultra": true},
- {"id": "noire", "name": "Bugatti La Voiture Noire", "desc": "One car, handbuilt, jet black.", "cls": 5, "price": 18700000, "body": "hyper", "power": 17.7, "vred": 106.3, "grip": 2.3, "drag": 0.00036, "snd": 1.1, "spoiler": "gt", "rim": "black", "paint": "#0b0b0d", "ultra": true},
- {"id": "n_f1", "name": "McLaren F1", "desc": "Central driving position, V12 by BMW.", "cls": 4, "price": 20000000, "body": "super", "power": 14.6, "vred": 136.8, "grip": 1.6, "drag": 0.000332, "snd": 1.1, "spoiler": "lip", "rim": "gold", "ultra": true},
- {"id": "valpro", "name": "Aston Martin Valkyrie AMR Pro", "desc": "The track-only Valkyrie. Barely legal anywhere.", "cls": 5, "price": 28000000, "body": "lmp", "power": 17.7, "vred": 97.0, "grip": 2.34, "drag": 0.00034, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#ffcf3f", "ultra": true},
- {"id": "p919", "name": "Porsche 919 Hybrid Evo", "desc": "Le Mans winner, lapped records it was never meant to.", "cls": 5, "price": 45000000, "body": "lmp", "power": 19.5, "vred": 99.8, "grip": 2.36, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
- {"id": "apxspectre", "name": "Apex Spectre Concept", "desc": "One-off concept car from the Apex design studio.", "cls": 5, "price": 80000000, "body": "hyper", "power": 20.2, "vred": 111.0, "grip": 2.38, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "paint": "#7a7f8a", "ultra": true},
- {"id": "apxmeteor", "name": "Apex Meteor One-Off", "desc": "Built for a single owner. Now it could be you.", "cls": 5, "price": 150000000, "body": "hyper", "power": 21.0, "vred": 119.5, "grip": 2.4, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "paint": "#c8481a", "ultra": true},
- {"id": "apxtempest", "name": "Apex Tempest Evo-9", "desc": "Endurance prototype with the engine turned up.", "cls": 5, "price": 250000000, "body": "lmp", "power": 22.0, "vred": 123.9, "grip": 2.42, "drag": 0.00034, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#1e5fd8", "ultra": true},
- {"id": "apxsing", "name": "Apex Singularity", "desc": "Electric hypercar with four motors and a very long list of records.", "cls": 5, "price": 400000000, "body": "hyper", "power": 23.0, "vred": 146.8, "grip": 2.43, "drag": 0.00036, "snd": 2.4, "spoiler": "gt", "rim": "gold", "elec": true, "paint": "#e8e8f0", "ultra": true},
- {"id": "apxhyper", "name": "Apex Hyperion", "desc": "A race prototype from the future. Prices on request.", "cls": 5, "price": 650000000, "body": "lmp", "power": 24.0, "vred": 149.3, "grip": 2.44, "drag": 0.00034, "snd": 1.4, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#2a0f3d", "ultra": true},
- {"id": "apxinf", "name": "Apex Infinity One", "desc": "The most expensive car in the game. One billion dollars.", "cls": 5, "price": 1000000000, "body": "hyper", "power": 25.0, "vred": 149.3, "grip": 2.45, "drag": 0.000318, "snd": 1.3, "spoiler": "gt", "rim": "gold", "stripes": "#111111", "turbo": true, "paint": "#d4af37", "ultra": true}
+ {"id": "regera", "name": "Koenigsegg Regera", "desc": "Direct-drive hybrid with no gearbox drama.", "cls": 6, "price": 6500000, "body": "hyper", "power": 16, "vred": 137.6, "grip": 2.2, "drag": 0.000318, "snd": 1.3, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_vseriesr", "name": "Cadillac V-Series.R", "desc": "V8 prototype with Cadillac flair.", "cls": 6, "price": 7000000, "body": "lmp", "power": 18.2, "vred": 91.5, "grip": 2.1, "drag": 0.00034, "snd": 1, "spoiler": "gt", "ultra": true},
+ {"id": "m_f1_f2004", "name": "Ferrari F2004", "desc": "The V10 screamer that won 15 of 18.", "cls": 7, "price": 7200000, "body": "f1", "power": 16.8, "vred": 102.8, "grip": 2.3, "drag": 0.00032, "snd": 2.3, "stripes": "#f4f4f2", "paint": "#c8102e", "tyre": "#f2c400", "ultra": true},
+ {"id": "m_a424", "name": "Alpine A424", "desc": "French endurance prototype.", "cls": 6, "price": 7500000, "body": "lmp", "power": 18.2, "vred": 91.5, "grip": 2.1, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_bmwlmdh", "name": "BMW M Hybrid V8", "desc": "LMDh machine from Munich.", "cls": 6, "price": 7500000, "body": "lmp", "power": 18.2, "vred": 91.5, "grip": 2.1, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_499p", "name": "Ferrari 499P", "desc": "Le Mans-winning hypercar.", "cls": 7, "price": 8000000, "body": "lmp", "power": 18.6, "vred": 94.3, "grip": 2.12, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_exelero", "name": "Maybach Exelero", "desc": "One-off giant coupe.", "cls": 3, "price": 8000000, "body": "gt", "power": 12.1, "vred": 120.6, "grip": 1.24, "drag": 0.000328, "snd": 1, "turbo": true, "ultra": true},
+ {"id": "m_963", "name": "Porsche 963", "desc": "Porsche's modern Le Mans car.", "cls": 6, "price": 8500000, "body": "lmp", "power": 18.2, "vred": 93, "grip": 2.12, "drag": 0.00034, "snd": 1, "spoiler": "gt", "turbo": true, "ultra": true},
+ {"id": "m_centodieci", "name": "Bugatti Centodieci", "desc": "EB110 tribute, 10 built.", "cls": 6, "price": 9000000, "body": "hyper", "power": 17.7, "vred": 106.3, "grip": 1.88, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "ultra": true},
+ {"id": "m_f1_fw46", "name": "Williams FW46", "desc": "2024 Grove racer.", "cls": 7, "price": 9000000, "body": "f1", "power": 17.0, "vred": 97.0, "grip": 2.35, "drag": 0.00032, "snd": 1.5, "stripes": "#4cc3ff", "paint": "#0b3d91", "tyre": "#f4f4f2", "ultra": true},
+ {"id": "n_250gto", "name": "Ferrari 250 GTO", "desc": "The ultimate collectible. Priceless.", "cls": 1, "price": 9000000, "body": "classic", "power": 9.9, "vred": 81.9, "grip": 1.28, "drag": 0.000373, "snd": 1, "spoiler": "lip", "rim": "gold", "ultra": true},
+ {"id": "solus", "name": "McLaren Solus GT", "desc": "Single-seat fighter jet for the road.", "cls": 6, "price": 9000000, "body": "lmp", "power": 17.2, "vred": 88.8, "grip": 2.26, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "black", "ultra": true},
+ {"id": "m_f1_a524", "name": "Alpine A524", "desc": "2024 blue and pink.", "cls": 7, "price": 10000000, "body": "f1", "power": 17.2, "vred": 97.0, "grip": 2.38, "drag": 0.00032, "snd": 1.5, "stripes": "#ff5aa6", "paint": "#0b3d91", "tyre": "#f4f4f2", "ultra": true},
+ {"id": "m_f1_amr24", "name": "Aston Martin AMR24", "desc": "2024 green machine.", "cls": 7, "price": 10000000, "body": "f1", "power": 17.2, "vred": 97.0, "grip": 2.38, "drag": 0.00032, "snd": 1.5, "stripes": "#c8f000", "paint": "#0a5c4a", "tyre": "#f4f4f2", "ultra": true},
+ {"id": "essenza", "name": "Lamborghini Essenza SCV12", "desc": "Screaming V12 track weapon.", "cls": 6, "price": 12000000, "body": "lmp", "power": 17.2, "vred": 94.3, "grip": 2.3, "drag": 0.00034, "snd": 1.2, "spoiler": "gt", "rim": "gold", "ultra": true},
+ {"id": "m_f1_w14", "name": "Mercedes-AMG F1 W14", "desc": "2023 silver arrow.", "cls": 7, "price": 12000000, "body": "f1", "power": 17.2, "vred": 97.0, "grip": 2.4, "drag": 0.00032, "snd": 1.5, "stripes": "#1de0c8", "paint": "#bfc5cc", "tyre": "#c8102e", "ultra": true},
+ {"id": "m_sweptail", "name": "Rolls-Royce Sweptail", "desc": "The first modern coachbuilt Rolls.", "cls": 1, "price": 13000000, "body": "gt", "power": 11.2, "vred": 69.3, "grip": 1.18, "drag": 0.00042, "snd": 1, "ultra": true},
+ {"id": "m_917k", "name": "Porsche 917K", "desc": "The Le Mans car from the movies.", "cls": 4, "price": 14000000, "body": "lmp", "power": 13.8, "vred": 111.5, "grip": 1.62, "drag": 0.00034, "snd": 1.2, "stripes": "#2f80ff", "ultra": true},
+ {"id": "m_f1_mcl38", "name": "McLaren MCL38", "desc": "2024 papaya racer.", "cls": 7, "price": 14000000, "body": "f1", "power": 17.2, "vred": 97.0, "grip": 2.42, "drag": 0.00032, "snd": 1.5, "stripes": "#0b0b0b", "paint": "#ff8000", "tyre": "#f2c400", "ultra": true},
+ {"id": "m_f1_sf24", "name": "Ferrari SF-24", "desc": "2024 Maranello challenger.", "cls": 7, "price": 14000000, "body": "f1", "power": 17.2, "vred": 97.0, "grip": 2.42, "drag": 0.00032, "snd": 1.5, "stripes": "#f4f4f2", "paint": "#d8102a", "tyre": "#f2c400", "ultra": true},
+ {"id": "m_f1_w11", "name": "Mercedes-AMG F1 W11", "desc": "2020 championship dominator.", "cls": 7, "price": 15000000, "body": "f1", "power": 17.2, "vred": 103.3, "grip": 2.4, "drag": 0.00032, "snd": 1.5, "stripes": "#111111", "paint": "#1de0c8", "tyre": "#c8102e", "ultra": true},
+ {"id": "m_f1_rb19", "name": "Red Bull RB19", "desc": "2023 car that won 21 of 22 races.", "cls": 7, "price": 18000000, "body": "f1", "power": 17.7, "vred": 98.5, "grip": 2.45, "drag": 0.00032, "snd": 1.5, "stripes": "#e0242b", "paint": "#14224f", "tyre": "#c8102e", "ultra": true},
+ {"id": "noire", "name": "Bugatti La Voiture Noire", "desc": "One car, handbuilt, jet black.", "cls": 7, "price": 18700000, "body": "hyper", "power": 17.7, "vred": 106.3, "grip": 2.3, "drag": 0.00036, "snd": 1.1, "spoiler": "gt", "rim": "black", "paint": "#0b0b0d", "ultra": true},
+ {"id": "n_f1", "name": "McLaren F1", "desc": "Central driving position, V12 by BMW.", "cls": 5, "price": 20000000, "body": "super", "power": 14.6, "vred": 136.8, "grip": 1.6, "drag": 0.000332, "snd": 1.1, "spoiler": "lip", "rim": "gold", "ultra": true},
+ {"id": "m_dtype", "name": "Jaguar D-Type", "desc": "Triple Le Mans winner.", "cls": 1, "price": 21000000, "body": "classic", "power": 10.9, "vred": 74.7, "grip": 1.22, "drag": 0.000449, "snd": 0.9, "ultra": true},
+ {"id": "m_boattail", "name": "Rolls-Royce Boat Tail", "desc": "Hand-crafted coachbuilt masterpiece.", "cls": 1, "price": 28000000, "body": "gt", "power": 10.9, "vred": 69.3, "grip": 1.18, "drag": 0.00042, "snd": 1, "ultra": true},
+ {"id": "valpro", "name": "Aston Martin Valkyrie AMR Pro", "desc": "The track-only Valkyrie. Barely legal anywhere.", "cls": 7, "price": 28000000, "body": "lmp", "power": 17.7, "vred": 97, "grip": 2.34, "drag": 0.00034, "snd": 1.2, "spoiler": "gt", "rim": "gold", "stripes": "#ffcf3f", "ultra": true},
+ {"id": "m_330p4", "name": "Ferrari 330 P4", "desc": "Sixties sports prototype royalty.", "cls": 4, "price": 30000000, "body": "lmp", "power": 14.3, "vred": 88.8, "grip": 1.58, "drag": 0.00034, "snd": 1, "ultra": true},
+ {"id": "m_335s", "name": "Ferrari 335 S Spider", "desc": "Record-breaking auction star.", "cls": 2, "price": 35700000, "body": "classic", "power": 10.6, "vred": 95, "grip": 1.22, "drag": 0.000373, "snd": 0.9, "ultra": true},
+ {"id": "m_250tr", "name": "Ferrari 250 Testa Rossa", "desc": "Le Mans winner and trophy icon.", "cls": 1, "price": 39800000, "body": "classic", "power": 10.2, "vred": 79.3, "grip": 1.2, "drag": 0.000422, "snd": 0.9, "ultra": true},
+ {"id": "p919", "name": "Porsche 919 Hybrid Evo", "desc": "Le Mans winner, lapped records it was never meant to.", "cls": 7, "price": 45000000, "body": "lmp", "power": 19.5, "vred": 99.8, "grip": 2.36, "drag": 0.00034, "snd": 1.5, "spoiler": "gt", "rim": "black", "turbo": true, "ultra": true},
+ {"id": "apxspectre", "name": "Apex Spectre Concept", "desc": "One-off concept car from the Apex design studio.", "cls": 7, "price": 80000000, "body": "hyper", "power": 20.2, "vred": 111, "grip": 2.38, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "paint": "#7a7f8a", "ultra": true},
+ {"id": "m_uhlenhaut", "name": "Mercedes-Benz 300 SLR Uhlenhaut", "desc": "The most expensive car ever sold.", "cls": 2, "price": 142000000, "body": "classic", "power": 11.2, "vred": 91.1, "grip": 1.24, "drag": 0.000422, "snd": 0.9, "ultra": true},
+ {"id": "apxmeteor", "name": "Apex Meteor One-Off", "desc": "Built for a single owner. Now it could be you.", "cls": 7, "price": 150000000, "body": "hyper", "power": 21, "vred": 119.5, "grip": 2.4, "drag": 0.00036, "snd": 1.2, "spoiler": "gt", "rim": "gold", "paint": "#c8481a", "ultra": true},
+ {"id": "apxtempest", "name": "Apex Tempest Evo-9", "desc": "Endurance prototype with the engine turned up.", "cls": 7, "price": 250000000, "body": "lmp", "power": 22, "vred": 123.9, "grip": 2.42, "drag": 0.00034, "snd": 1.3, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#1e5fd8", "ultra": true},
+ {"id": "m_f1_apexzero", "name": "Apex Formula Zero", "desc": "Fictional next-generation F1 car.", "cls": 7, "price": 250000000, "body": "f1", "power": 26.0, "vred": 130.5, "grip": 2.55, "drag": 0.00032, "snd": 2.0, "stripes": "#d4af37", "paint": "#101018", "tyre": "#d4af37", "ultra": true},
+ {"id": "apxsing", "name": "Apex Singularity", "desc": "Electric hypercar with four motors and a very long list of records.", "cls": 7, "price": 400000000, "body": "hyper", "power": 23, "vred": 146.8, "grip": 2.43, "drag": 0.00036, "snd": 2.4, "spoiler": "gt", "rim": "gold", "elec": true, "paint": "#e8e8f0", "ultra": true},
+ {"id": "apxhyper", "name": "Apex Hyperion", "desc": "A race prototype from the future. Prices on request.", "cls": 7, "price": 650000000, "body": "lmp", "power": 24, "vred": 149.3, "grip": 2.44, "drag": 0.00034, "snd": 1.4, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#2a0f3d", "ultra": true},
+ {"id": "apxinf", "name": "Apex Infinity One", "desc": "The most expensive car in the game. One billion dollars.", "cls": 7, "price": 1000000000, "body": "hyper", "power": 25, "vred": 149.3, "grip": 2.45, "drag": 0.000318, "snd": 1.3, "spoiler": "gt", "rim": "gold", "stripes": "#111111", "turbo": true, "paint": "#d4af37", "ultra": true},
+ {"id": "apxzenith", "name": "Apex Zenith", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 1200000000, "body": "hyper", "power": 25.5, "vred": 158.9, "grip": 2.46, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#d4af37", "ultra": true},
+ {"id": "apxsolstice", "name": "Apex Solstice", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 1800000000, "body": "lmp", "power": 25.7, "vred": 157.9, "grip": 2.4673684210526314, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#101018", "ultra": true},
+ {"id": "apxaether", "name": "Apex Aether", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 2500000000, "body": "hyper", "power": 25.9, "vred": 155.8, "grip": 2.474736842105263, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#e8e8f0", "ultra": true},
+ {"id": "apxnebula", "name": "Apex Nebula", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 3600000000, "body": "lmp", "power": 26.1, "vred": 154.9, "grip": 2.482105263157895, "drag": 0.00034, "snd": 2.1, "spoiler": "gt", "rim": "black", "turbo": true, "elec": true, "paint": "#b0102a", "ultra": true},
+ {"id": "apxpulsar", "name": "Apex Pulsar", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 5100000000, "body": "hyper", "power": 26.3, "vred": 152.1, "grip": 2.4894736842105263, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#1e5fd8", "ultra": true},
+ {"id": "apxquasar", "name": "Apex Quasar", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 7300000000, "body": "lmp", "power": 26.5, "vred": 152.3, "grip": 2.4968421052631578, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#7a3df0", "ultra": true},
+ {"id": "apxvortex", "name": "Apex Vortex", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 10000000000, "body": "hyper", "power": 26.7, "vred": 149.7, "grip": 2.5042105263157897, "drag": 0.000338, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#1aa37a", "ultra": true},
+ {"id": "apxhorizon", "name": "Apex Horizon", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 15000000000, "body": "lmp", "power": 27, "vred": 149, "grip": 2.511578947368421, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#ff7a1a", "ultra": true},
+ {"id": "apxtitanx", "name": "Apex Titan X", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 21000000000, "body": "hyper", "power": 27.2, "vred": 160, "grip": 2.5189473684210526, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "rim": "gold", "turbo": true, "elec": true, "paint": "#d4af37", "ultra": true},
+ {"id": "apxcolossus", "name": "Apex Colossus", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 30000000000, "body": "lmp", "power": 27.4, "vred": 147.4, "grip": 2.526315789473684, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#101018", "ultra": true},
+ {"id": "apxleviathan", "name": "Apex Leviathan", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 42000000000, "body": "hyper", "power": 27.6, "vred": 157.4, "grip": 2.5336842105263155, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#e8e8f0", "ultra": true},
+ {"id": "apxoblivion", "name": "Apex Oblivion", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 60000000000, "body": "lmp", "power": 27.8, "vred": 145.1, "grip": 2.5410526315789475, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#b0102a", "ultra": true},
+ {"id": "apxparagon", "name": "Apex Paragon", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 85000000000, "body": "hyper", "power": 28, "vred": 154.9, "grip": 2.548421052631579, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#1e5fd8", "ultra": true},
+ {"id": "apxsovereign", "name": "Apex Sovereign", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 120000000000, "body": "lmp", "power": 28.2, "vred": 143.6, "grip": 2.5557894736842104, "drag": 0.00034, "snd": 2.1, "spoiler": "gt", "rim": "black", "turbo": true, "elec": true, "paint": "#7a3df0", "ultra": true},
+ {"id": "apxmonarch", "name": "Apex Monarch", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 170000000000, "body": "hyper", "power": 28.4, "vred": 151.6, "grip": 2.5631578947368423, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#1aa37a", "ultra": true},
+ {"id": "apxempyrean", "name": "Apex Empyrean", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 240000000000, "body": "lmp", "power": 28.6, "vred": 141.6, "grip": 2.5705263157894738, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#ff7a1a", "ultra": true},
+ {"id": "apxascendant", "name": "Apex Ascendant", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 350000000000, "body": "hyper", "power": 28.9, "vred": 160, "grip": 2.5778947368421052, "drag": 0.00036, "snd": 1, "spoiler": "gt", "rim": "gold", "turbo": true, "paint": "#d4af37", "ultra": true},
+ {"id": "apxomega", "name": "Apex Omega", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 490000000000, "body": "lmp", "power": 29.1, "vred": 160, "grip": 2.5852631578947367, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#101018", "ultra": true},
+ {"id": "apxeternity", "name": "Apex Eternity", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 700000000000, "body": "hyper", "power": 29.3, "vred": 160, "grip": 2.592631578947368, "drag": 0.00036, "snd": 2.1, "spoiler": "gt", "rim": "gold", "turbo": true, "elec": true, "paint": "#e8e8f0", "ultra": true},
+ {"id": "apxtrillion", "name": "Apex Trillion", "desc": "One-off from the Apex design studio.", "cls": 7, "price": 1000000000000, "body": "lmp", "power": 29.5, "vred": 160, "grip": 2.6, "drag": 0.00034, "snd": 1, "spoiler": "gt", "rim": "black", "turbo": true, "paint": "#b0102a", "ultra": true}
 ];
 const GEARS=[3.6,2.5,1.9,1.5,1.2,1.0];
 const torque=r=>Math.max(.2,1-1.7*(r-.7)*(r-.7));
@@ -543,16 +763,28 @@ const TRACKDEFS={
  mountain:{name:'Mountain Pass',theme:'rock',W:13,cp:[[0,-200],[120,-200],[220,-150],[260,-50],[200,40],[100,60],[60,140],[120,220],[60,300],[-60,310],[-150,250],[-130,150],[-220,80],[-300,0],[-260,-90],[-160,-130]]},
  speedway:{name:'Speedway',theme:'oval',W:22,cp:[[0,-250],[300,-250],[520,-200],[640,-90],[650,60],[560,170],[380,230],[150,262],[0,220],[-150,262],[-380,230],[-560,170],[-650,60],[-640,-90],[-520,-200],[-300,-250]]},
  gp:{name:'Desert Grand Prix',theme:'desert',W:18,cp:[[-200,-350],[100,-350],[400,-350],[560,-320],[640,-230],[600,-130],[480,-90],[380,-120],[300,-60],[320,50],[420,110],[520,170],[540,280],[460,350],[340,330],[260,250],[160,250],[110,340],[-10,380],[-140,330],[-180,230],[-120,150],[-200,80],[-330,100],[-440,40],[-460,-60],[-400,-140],[-300,-170],[-330,-260],[-300,-330]]},
- inv:{name:'Alpine Ring',theme:'snow',W:20,cp:[[0,-450],[300,-480],[600,-440],[820,-300],[860,-100],[760,60],[600,100],[520,200],[600,330],[500,450],[300,480],[100,400],[-60,300],[-250,350],[-450,300],[-600,180],[-640,0],[-560,-150],[-420,-230],[-300,-330],[-160,-420]]}
+ inv:{name:'Alpine Ring',theme:'snow',W:20,cp:[[0,-450],[300,-480],[600,-440],[820,-300],[860,-100],[760,60],[600,100],[520,200],[600,330],[500,450],[300,480],[100,400],[-60,300],[-250,350],[-450,300],[-600,180],[-640,0],[-560,-150],[-420,-230],[-300,-330],[-160,-420]]},
+ harbor:{name:'Harbor Street Circuit',theme:'city',W:16,cp:[[-220,-150],[-60,-170],[100,-165],[250,-125],[330,-40],[300,70],[200,125],[160,205],[40,240],[-120,215],[-210,130],[-150,45],[-250,0],[-310,-80]]},
+ forest:{name:'Forest Stage',theme:'forest',W:12,cp:[[0,-300],[130,-340],[270,-280],[320,-160],[240,-80],[330,10],[310,140],[200,200],[110,140],[20,200],[-90,290],[-220,260],[-280,150],[-210,60],[-300,-20],[-330,-140],[-240,-240],[-120,-260]]},
+ canyon:{name:'Red Canyon',theme:'canyon',W:14,cp:[[-450,-60],[-300,-130],[-120,-100],[0,-170],[160,-150],[300,-60],[430,-90],[520,0],[450,110],[310,80],[180,140],[40,110],[-100,170],[-260,130],[-400,160],[-500,80]]},
+ island:{name:'Island Circuit',theme:'sea',W:18,cp:[[0,-330],[180,-360],[360,-290],[440,-130],[380,30],[240,80],[200,190],[290,290],[170,360],[-20,310],[-120,190],[-260,200],[-400,100],[-380,-70],[-250,-130],[-160,-250]]},
+ salt:{name:'Salt Flats',theme:'salt',W:26,cp:[[-600,-400],[-100,-440],[450,-420],[800,-280],[900,-20],[780,230],[480,300],[300,160],[100,260],[-200,420],[-560,380],[-800,200],[-820,-100],[-740,-300]]},
+ ice:{name:'Frozen Lake',theme:'snow',W:20,cp:[[-300,-250],[0,-300],[300,-260],[460,-120],[430,60],[290,110],[250,220],[330,330],[180,400],[-40,360],[-120,240],[-290,300],[-450,200],[-480,0],[-380,-100]]}
 };
 const EVENTS=[
  {id:'dash',name:'Downtown Dash',track:'dash',laps:3,min:0,max:2,prize:20000,skill:.80,gx:2,gz:3,desc:'Tight, technical sprint.'},
  {id:'apex1',name:'Apex Open',track:'apex',laps:2,min:0,max:2,prize:44000,skill:.86,gx:12,gz:3,desc:'Flowing GP circuit.'},
  {id:'coast',name:'Coast Sprint',track:'coast',laps:3,min:1,max:3,prize:88000,skill:.89,gx:12,gz:11,desc:'Fast sweepers by the sea.'},
  {id:'mount',name:'Mountain Challenge',track:'mountain',laps:3,min:1,max:3,prize:128000,skill:.91,gx:2,gz:12,desc:'Narrow and twisty.'},
- {id:'speed',name:'Speedway 300',track:'speedway',laps:3,min:3,max:4,prize:300000,skill:.94,gx:7,gz:13,desc:'Flat out for minutes.'},
- {id:'gp',name:'Desert Grand Prix',track:'gp',laps:4,min:4,max:4,prize:600000,skill:.97,gx:10,gz:8,desc:'Supercar showdown among the dunes.'},
- {id:'inv',name:'Hypercar Invitational',track:'inv',laps:3,min:4,max:5,prize:1360000,skill:1.0,gx:3,gz:9,desc:'The fastest cars on Earth, on a snowy mountain ring.'}
+ {id:'speed',name:'Speedway 300',track:'speedway',laps:3,min:3,max:5,prize:300000,skill:.94,gx:7,gz:13,desc:'Flat out for minutes.'},
+ {id:'gp',name:'Desert Grand Prix',track:'gp',laps:4,min:4,max:5,prize:600000,skill:.97,gx:10,gz:8,desc:'Supercar showdown among the dunes.'},
+ {id:'inv',name:'Hypercar Invitational',track:'inv',laps:3,min:4,max:7,prize:1360000,skill:1.0,gx:3,gz:9,desc:'The fastest cars on Earth, on a snowy mountain ring.'},
+ {id:'harbor',name:'Harbor Street Race',track:'harbor',laps:4,min:0,max:2,prize:30000,skill:.82,gx:12,gz:7,desc:'Tight street circuit by the docks.'},
+ {id:'forest',name:'Forest Rally',track:'forest',laps:3,min:1,max:3,prize:105000,skill:.90,gx:5,gz:2,desc:'Autumn trees, a narrow road and no room for mistakes.'},
+ {id:'canyon',name:'Canyon Run',track:'canyon',laps:3,min:2,max:4,prize:210000,skill:.92,gx:8,gz:10,desc:'Red rock walls and fast sweepers.'},
+ {id:'island',name:'Island Circuit',track:'island',laps:3,min:3,max:5,prize:380000,skill:.95,gx:6,gz:11,desc:'Tropical coast road with a long straight.'},
+ {id:'ice',name:'Frozen Lake Cup',track:'ice',laps:3,min:4,max:6,prize:720000,skill:.98,gx:6,gz:4,desc:'A wide frozen lake. Keep it neat.'},
+ {id:'salt',name:'Salt Flats 500',track:'salt',laps:2,min:5,max:7,prize:1800000,skill:1.0,gx:9,gz:2,desc:'The longest and fastest track in the game.'}
 ];
 const NAMES=['Kestrel','Rossi_88','Tanaka','Okafor','Novak','Silva','Dubois','Ivarsson'];
 
@@ -779,7 +1011,7 @@ function buildTheme(theme,grp,def){
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
   for(let i=0;i<N;i++){if(px[i]<x0)x0=px[i];if(px[i]>x1)x1=px[i];if(pz[i]<z0)z0=pz[i];if(pz[i]>z1)z1=pz[i];}
   const cx=(x0+x1)/2,cz=(z0+z1)/2,bw=x1-x0,bh=z1-z0;
-  const TH={city:{ter:'#34373e',m:260},sea:{ter:'#e6d3a0',m:300,sea:'#1d86b5'},rock:{ter:'#74705f',m:600},oval:{ter:'#3f8c3f',m:300},desert:{ter:'#cfa869',m:700},snow:{ter:'#eef3f8',m:700}}[theme];
+  const TH={city:{ter:'#34373e',m:260},sea:{ter:'#e6d3a0',m:300,sea:'#1d86b5'},rock:{ter:'#74705f',m:600},oval:{ter:'#3f8c3f',m:300},desert:{ter:'#cfa869',m:700},snow:{ter:'#eef3f8',m:700},forest:{ter:'#3f5d34',m:600},canyon:{ter:'#b5603a',m:700},salt:{ter:'#f1ede4',m:900}}[theme];
   if(!TH)return;
   const plane=(w,h,col,y,off,rough,metal)=>{
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:C(col),roughness:rough===undefined?1:rough,metalness:metal||0,polygonOffset:true,polygonOffsetFactor:-off,polygonOffsetUnits:-off}));
@@ -869,6 +1101,27 @@ function buildTheme(theme,grp,def){
     rocks(170,'#a0663c',2,8,BARR+8,BARR+300);
     const me=imesh(new THREE.CylinderGeometry(.7,1,1,8),'#b5643a',9,1);me.castShadow=false;
     const n3=scatter(9,BARR+650,BARR+1100,(x,z,k)=>{const r=60+rng()*60,h=70+rng()*90;put(me,k,x,h/2,z,r,h,r,rng()*6);});finish(me,n3);
+    return;
+  }
+  if(theme==='forest'){
+    pines(900,[.03,.1,.7,.38,.14],BARR+8,BARR+170);
+    pines(500,[.05,.08,.6,.32,.12],BARR+170,BARR+430);
+    rocks(70,'#6e6a5c',2,6,BARR+8,BARR+200);
+    return;
+  }
+  if(theme==='canyon'){
+    const me=imesh(new THREE.CylinderGeometry(.7,1,1,8),'#a8532f',36,1);
+    const n1=scatter(36,BARR+45,BARR+430,(x,z,k)=>{const r=30+rng()*60,h=60+rng()*130;put(me,k,x,h/2,z,r,h,r,rng()*6);});finish(me,n1);
+    rocks(220,'#9b5a3a',2,9,BARR+8,BARR+300);
+    const cb=imesh(new THREE.CylinderGeometry(.55,.65,5,7).translate(0,2.5,0),'#4a7a3a',60);
+    const n2=scatter(60,BARR+10,BARR+220,(x,z,k)=>{const s=.8+rng()*1.1;put(cb,k,x,0,z,s,s,s);});finish(cb,n2);
+    return;
+  }
+  if(theme==='salt'){
+    rocks(40,'#d9d4c8',2,5,BARR+30,BARR+500);
+    const me=imesh(new THREE.CylinderGeometry(.7,1,1,8),'#c9b79a',9,1);me.castShadow=false;
+    const n3=scatter(9,BARR+700,BARR+1150,(x,z,k)=>{const r=60+rng()*70,h=60+rng()*80;put(me,k,x,h/2,z,r,h,r,rng()*6);});finish(me,n3);
+    peaks(10,'#b9b3a6',150,200,BARR+900,BARR+1400);
     return;
   }
   if(theme==='snow'){
@@ -1002,7 +1255,7 @@ const glowTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,1,3
 const headGlowMat=new THREE.SpriteMaterial({map:glowTex,color:0xfff2d0,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.12,toneMapped:false});
 const blobTex=canvasTex(64,64,(x,w,h)=>{const g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(0,0,0,.65)');g.addColorStop(.6,'rgba(0,0,0,.35)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);},false,false);
 /* ============ brand emblems (simplified, drawn procedurally) ============ */
-const BRANDS=['Honda','Kia','Renault','Fiat','Alfa Romeo','Maserati','Land Rover','Range Rover','Lexus','Mini','Citro\u00ebn','Cadillac','Rolls-Royce','Maybach','Alpine','Mitsubishi','Polestar','Lucid','Rivian','Dacia','Abarth','Shelby','Pontiac','DeLorean','GMC','Ram','Ariel','Caterham','Radical','Apex','Mercedes-Benz','Mercedes-AMG','Aston Martin','Volkswagen','Chevrolet','Lamborghini','Koenigsegg','Bugatti','McLaren','Ferrari','Porsche','Hyundai','Peugeot','Subaru','Toyota','Nissan','Suzuki','Datsun','Skoda','Mazda','Jaguar','Bentley','Rimac','Lotus','Pagani','Tesla','Dodge','Jeep','Volvo','Audi','BMW','Ford'];
+const BRANDS=['Williams','Seat','Opel','Plymouth','Buick','Oldsmobile','Lincoln','Acura','Hennessey','SSC','Czinger','Zenvo','Apollo','Gordon Murray','Pininfarina','Aspark','Deus','Lykan','Brabham','Red Bull','Smart','Honda','Kia','Renault','Fiat','Alfa Romeo','Maserati','Land Rover','Range Rover','Lexus','Mini','Citro\u00ebn','Cadillac','Rolls-Royce','Maybach','Alpine','Mitsubishi','Polestar','Lucid','Rivian','Dacia','Abarth','Shelby','Pontiac','DeLorean','GMC','Ram','Ariel','Caterham','Radical','Apex','Mercedes-Benz','Mercedes-AMG','Aston Martin','Volkswagen','Chevrolet','Lamborghini','Koenigsegg','Bugatti','McLaren','Ferrari','Porsche','Hyundai','Peugeot','Subaru','Toyota','Nissan','Suzuki','Datsun','Skoda','Mazda','Jaguar','Bentley','Rimac','Lotus','Pagani','Tesla','Dodge','Jeep','Volvo','Audi','BMW','Ford'];
 function brandOf(n){for(const b of BRANDS)if(n.indexOf(b)===0)return b==='Mercedes-AMG'?'Mercedes-Benz':b;return 'Generic';}
 function arcText(x,txt,cx,cy,r,mid,step){
   for(let i=0;i<txt.length;i++){
@@ -1177,6 +1430,19 @@ const EMB={
   Generic:x=>{x.fillStyle='#14171c';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#d8dbe0';x.lineWidth=6;x.beginPath();x.arc(64,64,52,0,7);x.stroke();}
 };
 
+(function(){
+  const mk=(t,bg,fg,ring,sz)=>x=>{x.fillStyle=bg;x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle=ring;x.lineWidth=6;x.beginPath();x.arc(64,64,52,0,7);x.stroke();x.fillStyle=fg;x.font='800 '+sz+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,68);};
+  const S='#d8dbe0';
+  Object.assign(EMB,{
+    'Williams':mk('W','#0b3d91','#fff',S,64),'Seat':mk('S','#8a1020','#fff',S,64),'Opel':mk('O','#f2c400','#111','#111',64),'Plymouth':mk('P','#0b2a5a','#fff',S,64),
+    'Buick':mk('B','#111','#d8dbe0',S,64),'Oldsmobile':mk('O','#8a1020','#fff',S,64),'Lincoln':mk('L','#111','#d8dbe0',S,64),
+    'Acura':mk('A','#111','#d8dbe0',S,64),'Hennessey':mk('H','#111','#c8102e','#c8102e',64),'SSC':mk('SSC','#0b2a5a','#fff',S,40),
+    'Czinger':mk('C','#111','#e8e8ea','#e8e8ea',64),'Zenvo':mk('Z','#111','#d4af37','#d4af37',64),'Apollo':mk('A','#c8102e','#fff',S,64),
+    'Gordon Murray':mk('GM','#111','#fff',S,46),'Pininfarina':mk('P','#0b2a5a','#fff',S,64),'Aspark':mk('A','#111','#e8e8ea',S,64),
+    'Deus':mk('D','#111','#e8e8ea',S,64),'Lykan':mk('L','#111','#d4af37','#d4af37',64),'Brabham':mk('B','#0b2a5a','#f2c400','#f2c400',64),
+    'Red Bull':mk('RB','#0b2a5a','#c8102e','#f2c400',46),'Smart':mk('S','#f2c400','#111','#111',64)
+  });
+})();
 /* extra brand badges (letter plates) */
 (function(){
   const mk=(t,bg,fg,ring,sz)=>x=>{x.fillStyle=bg;x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle=ring;x.lineWidth=6;x.beginPath();x.arc(64,64,52,0,7);x.stroke();x.fillStyle=fg;x.font='800 '+sz+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,68);};
@@ -1201,7 +1467,88 @@ function brandTex(b){
 }
 
 CARS.forEach(d=>{d.brand=brandOf(d.name);});
+const plateCache={};
+function plateTex(id){
+  if(plateCache[id])return plateCache[id];
+  let hs=0;for(let i=0;i<id.length;i++)hs=(hs*31+id.charCodeAt(i))>>>0;
+  const L='ABCDEFGHJKLMNPRSTUVWXYZ';
+  const t=L[hs%23]+L[(hs>>5)%23]+(10+((hs>>9)%90))+' '+L[(hs>>13)%23]+L[(hs>>17)%23]+L[(hs>>21)%23];
+  return plateCache[id]=canvasTex(128,32,(x,w,h)=>{x.fillStyle='#f4f4f0';x.fillRect(0,0,w,h);x.fillStyle='#1d4fb0';x.fillRect(0,0,12,h);x.fillStyle='#111';x.font='800 22px Arial, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,70,17);x.strokeStyle='#222';x.lineWidth=2;x.strokeRect(1,1,w-2,h-2);},false);
+}
+/* ============ open-wheel F1 car model ============ */
+function buildF1(def,colorHex,lod){
+  if(def.paint)colorHex=def.paint;
+  const B=BODY.f1,Wd=B.W,h=B.L/2;
+  const g=new THREE.Group();g.rotation.order='YXZ';
+  const env=envTex?{envMap:envTex,envMapIntensity:.9}:{};
+  const paint=new THREE.MeshPhysicalMaterial(Object.assign({color:C(colorHex),metalness:.45,roughness:.28,clearcoat:1,clearcoatRoughness:.05},env));
+  const carbon=new THREE.MeshStandardMaterial({color:C('#0c0d10'),roughness:.45,metalness:.5});
+  const accent=new THREE.MeshStandardMaterial(Object.assign({color:C(def.stripes||'#f4f4f0'),roughness:.35,metalness:.3},env));
+  const tireM=new THREE.MeshStandardMaterial({color:C('#0a0b0d'),roughness:.92});
+  const bandM=new THREE.MeshBasicMaterial({color:C(def.tyre||'#f4f4f2'),toneMapped:false,side:THREE.DoubleSide});
+  const rimM=new THREE.MeshStandardMaterial(Object.assign({color:C('#2b2e33'),metalness:.9,roughness:.3},env));
+  const discM=new THREE.MeshStandardMaterial({color:C('#5a6068'),metalness:.8,roughness:.4});
+  const part=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx)o.rotation.x=rx;if(ry)o.rotation.y=ry;if(rz)o.rotation.z=rz;o.castShadow=!lod;g.add(o);return o;};
+  const box=(w,hh,d,m,x,y,z,rx,ry,rz)=>part(new THREE.BoxGeometry(w,hh,d),m,x,y,z,rx,ry,rz);
+  // monocoque, nose, cockpit
+  box(.64,.42,2.3,paint,0,.42,.1);
+  part(new THREE.ConeGeometry(.3,1.9,14).rotateX(Math.PI/2),paint,0,.34,1.85).scale.set(1,.75,1);
+  box(.42,.08,.7,carbon,0,.64,.12);
+  part(new THREE.SphereGeometry(.12,12,10),accent,0,.7,.14);
+  // airbox, engine cover, sidepods, floor
+  box(.4,.4,.5,paint,0,.84,-.45);box(.26,.26,.05,carbon,0,.86,-.18);
+  part(new THREE.ConeGeometry(.33,2.2,12).rotateX(-Math.PI/2),paint,0,.52,-1.6).scale.set(1,.8,1);
+  [-1,1].forEach(s=>{
+    box(.5,.38,1.5,paint,s*.52,.36,-.25);box(.22,.2,.5,carbon,s*.52,.34,.55);
+    part(new THREE.ConeGeometry(.22,.9,8).rotateX(-Math.PI/2),paint,s*.5,.34,-1.4);
+  });
+  box(1.5,.035,3.4,carbon,0,.1,-.1);box(1.0,.03,.6,carbon,0,.17,-1.95,-.25);
+  // front wing
+  box(1.95,.035,.38,carbon,0,.12,2.78);box(1.9,.03,.28,accent,0,.19,2.72,-.12);
+  [-1,1].forEach(s=>{box(.03,.2,.55,carbon,s*.98,.17,2.75);box(.05,.15,.12,carbon,s*.12,.2,2.62);});
+  // rear wing
+  box(1.05,.04,.4,carbon,0,.98,-2.5);box(1.05,.03,.28,accent,0,1.09,-2.52,-.15);
+  [-1,1].forEach(s=>box(.03,.6,.6,carbon,s*.53,.82,-2.5));
+  box(.06,.5,.2,carbon,0,.7,-2.45);box(.85,.03,.2,carbon,0,.42,-2.62);
+  // halo
+  [-1,1].forEach(s=>part(new THREE.TorusGeometry(.32,.018,6,14,Math.PI).rotateY(Math.PI/2),carbon,s*.2,.58,.15));
+  box(.4,.025,.025,carbon,0,.88,.38);box(.035,.3,.035,carbon,0,.74,.52,.9);
+  // rain light + lights
+  const tail=new THREE.MeshStandardMaterial({color:C('#5a0008'),emissive:C('#ff1020'),emissiveIntensity:.7});
+  box(.14,.1,.04,tail,0,.6,-2.78);
+  const tailGlow=new THREE.SpriteMaterial({map:glowTex,color:0xff2018,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.35,toneMapped:false});
+  {const b=new THREE.Sprite(tailGlow);b.scale.set(1.0,.8,1);b.position.set(0,.6,-2.86);g.add(b);}
+  const blink={l:new THREE.MeshBasicMaterial({color:0x3a2a06,toneMapped:false}),r:new THREE.MeshBasicMaterial({color:0x3a2a06,toneMapped:false})};
+  const bar=null;
+  // contact shadow
+  const blob=new THREE.Mesh(new THREE.PlaneGeometry(Wd*1.5,B.L*1.2).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:blobTex,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));
+  blob.position.y=.045;g.add(blob);
+  // wheels with suspension arms
+  const wx=.84,up=new THREE.Vector3(0,1,0);
+  const strut=(ax,ay,az,bx,by,bz)=>{
+    const a=new THREE.Vector3(ax,ay,az),b=new THREE.Vector3(bx,by,bz),d=b.clone().sub(a),len=d.length();
+    const o=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,len,5),carbon);
+    o.position.copy(a.clone().add(b).multiplyScalar(.5));o.quaternion.setFromUnitVectors(up,d.normalize());g.add(o);
+  };
+  function wheel(x,z,tw){
+    const w=new THREE.Group(),spin=new THREE.Group(),sg=Math.sign(x)||1;
+    const tire=new THREE.Mesh(new THREE.CylinderGeometry(B.wr,B.wr,tw,26).rotateZ(Math.PI/2),tireM);tire.castShadow=!lod;
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(B.wr*.62,B.wr*.62,tw+.01,16).rotateZ(Math.PI/2),rimM);
+    const band=new THREE.Mesh(new THREE.RingGeometry(B.wr*.7,B.wr*.86,26).rotateY(sg*Math.PI/2),bandM);band.position.x=sg*(tw/2+.003);
+    spin.add(tire,rim,band);
+    if(!lod){
+      const disc=new THREE.Mesh(new THREE.CylinderGeometry(B.wr*.5,B.wr*.5,.03,16).rotateZ(Math.PI/2),discM);disc.position.x=-sg*(tw/2-.06);w.add(disc);
+    }
+    w.add(spin);w.position.set(x,B.wr,z);g.add(w);
+    strut(sg*.3,.3,z+.12,x,B.wr+.05,z);strut(sg*.3,.18,z-.12,x,B.wr-.05,z);
+    return {w,spin};
+  }
+  const fl=wheel(wx,B.zf,.34),fr=wheel(-wx,B.zf,.34),rl=wheel(wx,B.zr,.42),rr=wheel(-wx,B.zr,.42);
+  return {g,fl,fr,rl,rr,tail,tailGlow,blink,paint,B,wx,bar};
+}
+
 function buildCar(def,colorHex,lod){
+  if(def.body==='f1')return buildF1(def,colorHex,lod);
   if(def.paint)colorHex=def.paint;
   const B=BODY[def.body],Wd=B.W,h=B.L/2,g0=B.g+.06;
   const g=new THREE.Group();g.rotation.order='YXZ';
@@ -1309,6 +1656,50 @@ function buildCar(def,colorHex,lod){
       const sm_=[mat(sg[1]),mat(sg[1]),mat(sg[1]),mat(sg[1]),new THREE.MeshBasicMaterial({map:banner(sg[0],sg[1],sg[2],256,80),toneMapped:false}),new THREE.MeshBasicMaterial({map:banner(sg[0],sg[1],sg[2],256,80),toneMapped:false})];
       const sb=new THREE.Mesh(new THREE.BoxGeometry(.7,.18,.22),sm_);sb.position.set(0,B.roof+.2,(B.cf1+B.cr1)/2);g.add(sb);}
   }
+  // ---- realism pass: plates, door seams and handles, pillars, mirrors, lenses, vents, splitter and diffuser
+  {
+    const dark=new THREE.MeshStandardMaterial({color:C('#06070a'),roughness:.7,metalness:.2});
+    const trim=new THREE.MeshStandardMaterial(Object.assign({color:C('#1a1d22'),roughness:.35,metalness:.6},env));
+    const lens=new THREE.MeshStandardMaterial(Object.assign({color:C('#e6f2ff'),transparent:true,opacity:.22,metalness:.9,roughness:.03},env));
+    const pm=new THREE.MeshBasicMaterial({map:plateTex(def.id),toneMapped:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+    const pf=new THREE.Mesh(new THREE.PlaneGeometry(.5,.125),pm);pf.position.set(0,g0+.3,h+.024);g.add(pf);
+    const pr=new THREE.Mesh(new THREE.PlaneGeometry(.5,.125),pm);pr.position.set(0,g0+.3,-h-.024);pr.rotation.y=Math.PI;g.add(pr);
+    if(!lod){
+      const bd=def.body,sport=['super','hyper','lmp','gt','muscle'].indexOf(bd)>=0,track=['super','hyper','lmp'].indexOf(bd)>=0;
+      const hasCab=!open&&bd!=='lmp',zm=(B.cf1+B.cr1)/2,gl=Math.abs(B.cf1-B.cr1);
+      // side sills
+      const sl=Math.max(.5,Math.abs(B.zf-B.zr)-(B.wr+.1)*2);
+      [-1,1].forEach(s=>box(.05,.08,sl,trim,s*(Wd/2-.01),B.g+.15,(B.zf+B.zr)/2));
+      if(hasCab){
+        const lo=B.g+.18,hi=B.belt-.04,seams=gl>2.2?[B.cf1-.12,zm+.02,B.cr1+.15]:[B.cf1-.12,zm+.02];
+        [-1,1].forEach(s=>{
+          seams.forEach(z=>box(.008,hi-lo,.012,dark,s*(Wd/2+.004),(lo+hi)/2,z));
+          box(.014,.026,.13,trim,s*(Wd/2+.008),B.belt-.1,zm+.14);
+          if(gl>2.2)box(.014,.026,.13,trim,s*(Wd/2+.008),B.belt-.1,B.cr1+.32);
+          box(.02,(B.roof-B.belt)*.94,.06,dark,s*(Wd*.4+.011),(B.belt+B.roof)/2,zm);
+          box(.1,.07,.012,dark,s*(Wd/2+.02),B.belt+.14,B.cf0-.26);
+        });
+      }
+      // headlight lenses, projector eyes, DRL line
+      [-1,1].forEach(s=>{
+        box(Wd*.22,.085,.012,lens,s*Wd*.33,hy,h+.026);
+        [.28,.38].forEach(f=>{const eye=new THREE.Mesh(new THREE.CircleGeometry(.03,12),hm);eye.position.set(s*Wd*f,hy,h+.02);g.add(eye);});
+        box(Wd*.2,.012,.01,hm,s*Wd*.33,hy-.07,h+.012);
+        box(.05,.13,.04,tail,s*Wd*.43,B.tail-.16,-h+.012);
+        if(sport)box(.012,.05,.28,dark,s*(Wd/2+.005),B.belt-.12,B.zf+B.wr*.9);
+      });
+      box(Wd*.78,.012,.012,tail,0,B.tail-.07,-h+.012);
+      if(sport){box(Wd*.92,.03,.3,dark,0,g0+.02,h+.1);}
+      if(track){
+        box(Wd*.7,.035,.35,dark,0,g0+.035,-h+.1);
+        for(let k=-2;k<=2;k++)box(.02,.1,.32,dark,k*Wd*.14,g0+.08,-h+.1);
+        [-1,1].forEach(s=>{const ex=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.16,10).rotateX(Math.PI/2),chrome);ex.position.set(s*Wd*.34,g0+.1,-h-.02);g.add(ex);});
+      }
+      if(['sedan','hatch','wagon','suv','jeep','pickup','coupe'].indexOf(bd)>=0){
+        const an=new THREE.Mesh(new THREE.CylinderGeometry(.006,.006,.28,5),dark);an.position.set(Wd*.3,B.roof+.16,B.cr1+.25);an.rotation.x=-.25;g.add(an);
+      }
+    }
+  }
   // wheels
   const rimCol=def.rim==='gold'?'#caa84a':def.rim==='black'?'#15181d':'#c9d0d9';
   const rimM=new THREE.MeshStandardMaterial(Object.assign({color:C(rimCol),metalness:.9,roughness:.25},env));
@@ -1321,6 +1712,10 @@ function buildCar(def,colorHex,lod){
     const tire=new THREE.Mesh(new THREE.CylinderGeometry(B.wr,B.wr,B.tw,24).rotateZ(Math.PI/2),tireM);tire.castShadow=true;
     const rim=new THREE.Mesh(new THREE.CylinderGeometry(B.wr*.72,B.wr*.72,B.tw+.01,18).rotateZ(Math.PI/2),rimM);
     spin.add(tire,rim);
+    if(!lod){
+      const tread=new THREE.Mesh(new THREE.CylinderGeometry(B.wr+.008,B.wr+.008,B.tw*.78,24).rotateZ(Math.PI/2),tireM);spin.add(tread);
+      [-1,1].forEach(sd=>{const lip=new THREE.Mesh(new THREE.TorusGeometry(B.wr*.72,.02,6,24).rotateY(Math.PI/2),rimM);lip.position.x=sd*(B.tw/2+.002);spin.add(lip);});
+    }
     {const cap=new THREE.Mesh(new THREE.CircleGeometry(B.wr*.2,16),new THREE.MeshBasicMaterial({map:bt,transparent:true,toneMapped:false}));const sg=Math.sign(x)||1;cap.position.set(sg*(B.tw/2+.008),0,0);cap.rotation.y=sg*Math.PI/2;spin.add(cap);}
     if(!lod){
       for(let k=0;k<5;k++){const sg=new THREE.BoxGeometry(B.tw+.03,.05,B.wr*.66).translate(0,0,B.wr*.33);const s=new THREE.Mesh(sg,rimM);s.rotation.x=k*Math.PI*2/5;spin.add(s);}
@@ -1384,8 +1779,9 @@ function addSkid(w,x,z){
 function resetSkids(){skN=0;skTotal=0;skGeo.setDrawRange(0,0);skPos.fill(0);skDirty=true;}
 
 /* ============ the city ============ */
-const G=14,BLK=130,RWID=24,HC=G*BLK/2,SW=BLK/2-RWID/2,LOT=SW-2.5;
+const G=20,BLK=130,RWID=24,HC=G*BLK/2,SW=BLK/2-RWID/2,LOT=SW-2.5;
 const RL=[];for(let k=0;k<=G;k++)RL.push((k-G/2)*BLK);
+const GS=G/14,GI=k=>Math.max(1,Math.min(G-1,Math.round(k*GS)));
 const cityGroup=new THREE.Group();scene.add(cityGroup);
 const lots=[];
 const markers=[];const parked=[];const lights={n:0,axis:[],ix:[],iz:[],cur:null,red:null,yel:null,grn:null};
@@ -1472,12 +1868,12 @@ function cityBuild(){
   for(let j=0;j<G;j++)for(let i=0;i<G;i++){
     const cx=(i+.5-G/2)*BLK,cz=(j+.5-G/2)*BLK,dist=Math.hypot(i+.5-G/2,j+.5-G/2);
     const lot={i,j,cx,cz,solid:true,park:false,dealer:false};
-    if(i===8&&j===6){lot.solid=false;lot.dealer=true;}
+    if(i===GI(8)&&j===GI(6)){lot.solid=false;lot.dealer=true;}
     else if(dist>1.3&&rng()<.13){lot.solid=false;lot.park=true;}
     lots.push(lot);
     if(lot.dealer)slabsD.push([cx,cz]);else if(lot.park){slabsP.push([cx,cz]);parkLots.push(lot);}else slabsC.push([cx,cz]);
     if(!lot.solid)continue;
-    const type=dist<3.2?'down':dist<6?'mid':'low';
+    const type=dist<3.2*GS?'down':dist<6*GS?'mid':'low';
     const rects=[];const inset=LOT-2.5;
     split(cx-inset,cz-inset,cx+inset,cz+inset,type==='down'?1:type==='mid'?2:3,rects);
     for(const r of rects){
@@ -1684,7 +2080,7 @@ function cityBuild(){
     Object.assign(lights,{n,axis:S.axis,ix:S.ix,iz:S.iz,cur:new Int8Array(n).fill(-1),red,yel,grn});
   }
   {
-    const n=240,pr=mulberry(555);
+    const n=Math.round(240*GS*GS*.75),pr=mulberry(555);
     const shirts=['#c0392b','#2e86c1','#f1c40f','#27ae60','#ecf0f1','#8e44ad','#e67e22','#34495e','#e84393'].map(LC);
     const skins=['#f1c9a5','#e0ac80','#c68642','#8d5524','#5c3a21'].map(LC);
     const col=a=>new THREE.Color(a[0],a[1],a[2]);
@@ -1901,8 +2297,8 @@ function addMarker(type,x,z,label,hex,ev){
   markers.push({type,x,z,label,hex,ev,g,ring,beam,lab,beamM:beam.material});
 }
 function markersInit(){
-  EVENTS.forEach(ev=>addMarker('event',RL[ev.gx],RL[ev.gz],ev.name,'#ffcf3f',ev));
-  addMarker('shop',RL[8],RL[6],'Apex Motors Dealership','#2bc4ff',null);
+  EVENTS.forEach(ev=>addMarker('event',RL[GI(ev.gx)],RL[GI(ev.gz)],ev.name,'#ffcf3f',ev));
+  addMarker('shop',RL[GI(8)],RL[GI(6)],'Apex Motors Dealership','#2bc4ff',null);
 }
 function markersUpdate(dt,t){
   for(const m of markers){m.ring.rotation.y+=dt*.8;m.beamM.opacity=.16+.07*Math.sin(t*2+m.x);}
@@ -2571,7 +2967,7 @@ function readInput(dt){
   if(!analog){inpS.thr+=clamp(thr-inpS.thr,-dt*9,dt*5);inpS.brk+=clamp(brk-inpS.brk,-dt*9,dt*7);}
   else{inpS.thr=thr;inpS.brk=brk;}
   state.rewinding=rew;
-  const cc=CTL();steer=clamp(steer*cc.lock/100,-1.25,1.25);
+  const cc=CTL();steer=clamp(steer*cc.lock/100,-2,2);
   return {steer,thr:inpS.thr,brk:inpS.brk,hand,analog,tcs:state.tcs,abs:state.abs,sr:cc.rate/100,ss:cc.speed/100};
 }
 
@@ -3160,9 +3556,10 @@ function renderPhone(){
       <button class="sbtn" data-act="travel" data-id="${ev.id}" ${ok?'':'disabled'}>Fast travel</button></div></div>`;
     });
   }else if(state.tab==='shop'){
+    if(Owner.on)h+=ownerQuickHtml();
     h+=`<div class="r" style="display:flex;gap:8px;align-items:center"><span style="color:var(--dim);font-size:13px">Preview paint</span>${swatchRow(state.pcol,'pcol')}</div>`;
-    h+='<div class="sw" style="gap:6px">'+[['all','All'],[0,'D'],[1,'C'],[2,'B'],[3,'A'],[4,'S'],[5,'X'],['ultra','$2M+']].map(f=>`<button class="sbtn ${(state.sf===null?'all':state.sf)===f[0]?'':'ghost'}" style="width:auto;height:auto;border-radius:5px;border:${(state.sf===null?'all':state.sf)===f[0]?'0':'1px solid var(--edge)'}" data-act="sf" data-id="${f[0]}">${f[1]}</button>`).join('')+`<span class="s" style="color:var(--dim);font-size:13px">${CARS.length} cars</span></div>`;
-    CARS.slice().filter(d=>state.sf===null||(typeof state.sf==='number'?d.cls===state.sf:state.sf==='ultra'?!!d.ultra:d.job===state.sf)).sort((a,b)=>a.price-b.price).forEach(d=>{
+    h+='<div class="sw" style="gap:6px">'+[['all','All'],[0,'D'],[1,'C'],[2,'B'],[3,'A'],[4,'S2'],[5,'S1'],[6,'R'],[7,'X'],['ultra','$2M+'],['mega','$1B+']].map(f=>`<button class="sbtn ${(state.sf===null?'all':state.sf)===f[0]?'':'ghost'}" style="width:auto;height:auto;border-radius:5px;border:${(state.sf===null?'all':state.sf)===f[0]?'0':'1px solid var(--edge)'}" data-act="sf" data-id="${f[0]}">${f[1]}</button>`).join('')+`<span class="s" style="color:var(--dim);font-size:13px">${CARS.length} cars</span></div>`;
+    CARS.slice().filter(d=>state.sf===null||(typeof state.sf==='number'?d.cls===state.sf:state.sf==='ultra'?!!d.ultra:state.sf==='mega'?d.price>=1e9:d.job===state.sf)).sort((a,b)=>a.price-b.price).forEach(d=>{
       const owned=save.owned.some(o=>o.id===d.id),can=save.money>=d.price;
       h+=`<div class="item ${state.prevId===d.id?'sel':''}" data-act="prev" data-id="${d.id}"><div class="t">${d.name}<span class="sp"></span>${badge(d.cls)}</div>
       <div class="s">${d.desc}</div>${statBars(d)}
@@ -3233,8 +3630,18 @@ function phoneAct(act,id,v,btn){
   else if(act==='buy'){
     const d=carById(id);if(save.owned.some(o=>o.id===id))return;
     if(save.money<d.price){toast('Not enough money','bad');return;}
-    save.money-=d.price;save.owned.push({id,color:Math.max(0,COLORS.indexOf(state.pcol))});save.cur=save.owned.length-1;
-    swapPlayerCar();persist();beep(988,.12);toast('Purchased '+d.name,'gold');renderPhone();
+    const bk={money:save.money,owned:save.owned.slice(),cur:save.cur};
+    try{
+      save.money-=d.price;save.owned.push({id,color:Math.max(0,COLORS.indexOf(state.pcol))});save.cur=save.owned.length-1;
+      swapPlayerCar();persist();beep(988,.12);toast('Purchased '+d.name,'gold');renderPhone();
+    }catch(err){
+      save.money=bk.money;save.owned=bk.owned;save.cur=bk.cur;
+      try{swapPlayerCar();}catch(_){}
+      persist();lastMoney=-1;
+      toast('Could not buy '+d.name+' (no money taken): '+((err&&err.message)||err),'bad');
+      try{showErr('buy '+d.id,err);}catch(_){}
+      renderPhone();
+    }
   }
   else if(act==='gprev'){state.gi=+id;showPreview(save.owned[+id].id,COLORS[save.owned[+id].color]);renderPhone();}
   else if(act==='gcol'){const it=btn&&btn.closest('.item');const i=it?+it.dataset.id:save.cur;setPaintOwned(i,+v);state.gi=i;renderPhone();}
@@ -3258,23 +3665,27 @@ $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)s
 $('pclose').onclick=closePhone;
 
 /* ============ steering / turn sensitivity settings ============ */
-const CTL_DEF={rate:100,lock:100,speed:0,dead:10};
+const CTL_DEF={rate:150,lock:115,speed:0,dead:10};
 const CTL_META=[
-  {k:'rate',name:'Steering speed',min:30,max:250,step:5,fmt:v=>v+'%',d:'How fast the wheels turn when you press a key, touch or push the stick. Lower is smoother, higher is snappier.'},
-  {k:'lock',name:'Steering angle',min:40,max:125,step:5,fmt:v=>v+'%',d:'How far the wheels can turn. Lower for gentle, stable turns; higher for tighter corners.'},
+  {k:'rate',name:'Steering speed',min:30,max:500,step:10,fmt:v=>v+'%',d:'How fast the wheels turn when you press a key, touch or push the stick. Lower is smoother, higher is snappier.'},
+  {k:'lock',name:'Steering angle',min:40,max:200,step:5,fmt:v=>v+'%',d:'How far the wheels can turn. Lower for gentle, stable turns; higher for tighter corners.'},
   {k:'speed',name:'High-speed calming',min:0,max:100,step:5,fmt:v=>v+'%',d:'Reduces steering as you go faster, so the car is less twitchy at 200 km/h.'},
   {k:'dead',name:'Gamepad deadzone',min:0,max:30,step:1,fmt:v=>v+'%',d:'Ignores tiny stick movements. Raise it if the car drifts on its own.'}
 ];
-const CTL_PRESETS={gentle:{rate:60,lock:80,speed:45,dead:12},standard:CTL_DEF,sharp:{rate:170,lock:115,speed:0,dead:8}};
+const CTL_PRESETS={gentle:{rate:70,lock:85,speed:40,dead:12},standard:CTL_DEF,sharp:{rate:250,lock:150,speed:0,dead:8},twitch:{rate:400,lock:190,speed:15,dead:5}};
 function CTL(){
   const c=save.ctl||(save.ctl={});
   for(const k in CTL_DEF){const v=Number(c[k]);c[k]=isFinite(v)?v:CTL_DEF[k];}
+  if(c.ver!==2){
+    c.ver=2;
+    if(c.rate===100&&c.lock===100&&c.speed===0&&c.dead===10){c.rate=CTL_DEF.rate;c.lock=CTL_DEF.lock;}
+  }
   return c;
 }
 function ctlHtml(){
   const c=CTL();
   let h='<div class="item" style="cursor:default"><div class="t">Turn sensitivity</div><div class="s">Applies to your own car with keyboard, touch and gamepad. Saved on this device.</div>';
-  h+='<div class="r">'+[['gentle','Gentle'],['standard','Standard'],['sharp','Sharp']].map(p=>`<button class="sbtn ghost" data-ctlact="${p[0]}">${p[1]}</button>`).join('')+'</div>';
+  h+='<div class="r">'+[['gentle','Gentle'],['standard','Standard'],['sharp','Sharp'],['twitch','Twitch']].map(p=>`<button class="sbtn ghost" data-ctlact="${p[0]}">${p[1]}</button>`).join('')+'</div>';
   CTL_META.forEach(m=>{
     h+=`<div class="ctlrow"><div class="h"><span>${m.name}</span><span data-ctlv="${m.k}">${m.fmt(c[m.k])}</span></div>`+
       `<input type="range" data-ctl="${m.k}" min="${m.min}" max="${m.max}" step="${m.step}" value="${c[m.k]}">`+
@@ -3390,7 +3801,7 @@ const STEP=1/120;let acc=0,last=performance.now(),clock=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.1,(now-last)/1000);last=now;clock+=dt;
-  if(Owner.on&&Owner.inf&&save.money<1e9)save.money=1e9;
+  if(Owner.on&&Owner.inf&&save.money<1e13)save.money=1e13;
   safe('time',()=>{if(Net.mode==='room'){state.tod=(14.5+Date.now()/1000/90)%24;Net.clkOff=Date.now()/1000-clock;}else if(!state.phone)state.tod=(state.tod+dt/90)%24;applyTimeOfDay(state.tod);applyEnvFx();});
   const live=!state.paused&&!state.phone;
   if(live&&(state.mode==='roam'||state.mode==='race'||state.mode==='drag')){
@@ -3779,7 +4190,7 @@ function jobFrame(dt,t){
   npcUpdate(dt,t);
   if(jobMark.g.visible){jobMark.ring.rotation.y+=dt;jobMark.mats[2].opacity=.18+.07*Math.sin(t*2.4);}
   const bar=player&&player.mesh&&player.mesh.bar;
-  if(bar){const f=Math.sin(t*12)>0;if(state.siren){bar.r.emissiveIntensity=f?4:.2;bar.b.emissiveIntensity=f?.2:4;}else{bar.r.emissiveIntensity=.4;bar.b.emissiveIntensity=.4;}}
+  if(bar&&bar.r&&bar.b){const f=Math.sin(t*12)>0;if(state.siren){bar.r.emissiveIntensity=f?4:.2;bar.b.emissiveIntensity=f?.2:4;}else{bar.r.emissiveIntensity=.4;bar.b.emissiveIntensity=.4;}}
 }
 function mmss(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60);}
 function jobHud(){
@@ -3920,16 +4331,16 @@ function policeUpdate(J,dt){
 function jobMarkersInit(){
   const spots=[['police',10,10,'Police Station · patrol job'],['pizza',5,5,'Pizza Palace · delivery job'],['taxi',9,4,'City Taxi · taxi shift'],['courier',4,10,'Express Courier · parcel job']];
   spots.forEach(s=>{
-    addMarker('job',RL[s[1]],RL[s[2]],s[3],JOBS[s[0]].hex,null);
+    addMarker('job',RL[GI(s[1])],RL[GI(s[2])],s[3],JOBS[s[0]].hex,null);
     markers[markers.length-1].job=s[0];
   });
 }
 
 /* ============ drag racing: straight-line strip with a Christmas tree ============ */
-const DRAG={x0:-1400,z:-1320,laneW:3.5,x1:-1500,xEnd:-300};
+const DRAG={x0:-1400,z:-(HC+140),laneW:3.5,x1:-1500,xEnd:-300};
 const DDIST={eighth:201.17,quarter:402.34,half:804.67};
 const DNAME={eighth:'1/8 mile',quarter:'1/4 mile',half:'1/2 mile'};
-const DPRIZE=[6000,12000,25000,50000,100000,200000];
+const DPRIZE=[6000,12000,25000,50000,100000,200000,400000,800000];
 save.drag=save.drag||{best:{},wins:0,runs:0};
 state.dragSel={key:'quarter',diff:'pro'};
 const dragLights=[0,0,0,0,0,0,0];
@@ -3941,7 +4352,7 @@ function dragPrize(cls,key,diff){
   const base=DPRIZE[cls]===undefined?12000:DPRIZE[cls];
   return Math.round(base*(key==='eighth'?.6:key==='half'?1.6:1)*(diff==='rookie'?.7:diff==='elite'?1.5:1));
 }
-function dragOppClass(pdef,diff){return clamp(pdef.cls+(diff==='rookie'?-1:diff==='elite'?1:0),0,5);}
+function dragOppClass(pdef,diff){return clamp(pdef.cls+(diff==='rookie'?-1:diff==='elite'?1:0),0,7);}
 function dragMarkerInit(){
   addMarker('drag',DRAG.x0-45,DRAG.z,'Drag Strip · quarter-mile','#ff5a1f',null);
   markers[markers.length-1].drag=true;
@@ -3966,7 +4377,7 @@ function startDrag(key,diff){
   player=c;cars.push(c,e);
   state.mode='drag';state.paused=false;
   state.drag={key,diff,D:DDIST[key],odef,tc,phase:'stage',t:0,held:0,tt:0,amber:1+Math.random()*1.2,tGreen:null,foul:false,pL:false,oL:false,
-    oppRT:(diff==='elite'?.09:diff==='pro'?.16:.26)+Math.random()*.1,oppGo:null,rt:null,launchTxt:'',lanes,
+    oppRT:(diff==='elite'?.09:diff==='pro'?.16:.26)+Math.random()*.1,oppGo:null,rt:null,launchTxt:'',lanes,pz:lanes[0],oz:lanes[1],
     P:{t0:null,mark:{},fin:null,tA:null,trap:null},O:{t0:null,mark:{},fin:null,tA:null,trap:null},done:false,slip:false,endT:0};
   cam.h=Math.PI/2;cam.shake=0;
   $('results').classList.add('hidden');$('pause').classList.add('hidden');$('dragSlip').classList.add('hidden');
@@ -3974,6 +4385,7 @@ function startDrag(key,diff){
   toast('Drag strip: '+DNAME[key]+' vs '+odef.name,'gold');
 }
 function returnFromDrag(){
+  if(state.drag&&state.drag.duel&&!state.drag.done)ddSend(state.drag.duel.id,{k:'dx'});
   state.drag=null;state.mode='roam';state.paused=false;
   dragLights.fill(0);setDragTree(dragLights,false);
   $('dragSlip').classList.add('hidden');$('pause').classList.add('hidden');$('dragbox').classList.add('hidden');
@@ -4008,27 +4420,36 @@ function simulateDrag(dt){
   if(S.phase==='tree')S.tt+=dt;
   // ---------- pre-launch: cars are held on the line ----------
   if(!S.foul&&!S.pL){
-    p.vx=p.vz=0;p.speed=0;lock(p,S.lanes[0]);p.thr=inp.thr;p.brk=inp.brk;p.gear=0;
+    p.vx=p.vz=0;p.speed=0;lock(p,S.pz);p.thr=inp.thr;p.brk=inp.brk;p.gear=0;
     p.rpm+=(Math.min(.97,.17+.69*inp.thr)-p.rpm)*Math.min(1,dt*5);
     const braking=inp.brk>.45;
     if(S.phase==='stage'){
       if(braking&&inp.thr>.1)S.held+=dt;else S.held=Math.max(0,S.held-dt);
-      if(S.held>1.2){S.phase='tree';S.tt=0;}
+      if(S.held>1.2){
+        if(S.duel){S.phase='ready';S.tt=0;ddSend(S.duel.id,{k:'ds',v:1});if(S.pendingTree){S.pendingTree=false;S.phase='tree';}}
+        else{S.phase='tree';S.tt=0;}
+      }
+    }else if(S.phase==='ready'){
+      if(!braking||inp.thr<.1){S.phase='stage';S.held=0;ddSend(S.duel.id,{k:'ds',v:0});}
+      else if(S.duel.lane===0&&S.oStaged&&!S.treeSent){S.treeSent=true;S.amber=1+Math.random()*1.2;ddSend(S.duel.id,{k:'dt',amber:S.amber});S.phase='tree';S.tt=0;}
     }else if(S.phase==='tree'){
       if(S.tGreen===null&&S.tt>=S.amber+1.5){S.tGreen=S.t;S.oppGo=S.tGreen+S.oppRT;beep(900,.3,'square');}
-      if(S.tGreen===null&&!braking){S.foul=true;S.phase='done';S.endT=S.t;beep(200,.5,'sawtooth');}
+      if(S.tGreen===null&&!braking){S.foul=true;S.phase='done';S.endT=S.t;beep(200,.5,'sawtooth');if(S.duel)ddSend(S.duel.id,{k:'df',foul:1});}
       else if(S.tGreen!==null&&!braking){S.pL=true;S.rt=S.t-S.tGreen;dragLaunch(S,p);toast(S.launchTxt+'  ·  reaction '+S.rt.toFixed(3)+' s','gold');}
     }
   }
   // ---------- opponent ----------
-  if(!S.foul){
+  if(S.duel){
+    if(!remotes.has(S.duel.id)){if(!S.done){S.done=true;S.aborted=true;S.endT=S.t;toast('Opponent disconnected','bad');}}
+    else{netSyncCar(e,dt);if(e.speed>.8)S.oL=true;}
+  }else if(!S.foul){
     if(!S.oL){
-      e.vx=e.vz=0;e.speed=0;lock(e,S.lanes[1]);
+      e.vx=e.vz=0;e.speed=0;lock(e,S.oz);
       e.rpm+=((S.phase==='tree'?.64:.2)-e.rpm)*Math.min(1,dt*4);
       if(S.oppGo!==null&&S.t>=S.oppGo)S.oL=true;
     }else{
       const fin=S.O.fin!==null;
-      stepCar(e,stepIn(fin?0:1,fin?.95:0,true,true),dt);lock(e,S.lanes[1]);
+      stepCar(e,stepIn(fin?0:1,fin?.95:0,true,true),dt);lock(e,S.oz);
       dragTrack(S.O,e,S);
       if(e.x>DRAG.xEnd){e.x=DRAG.xEnd;e.vx=0;}
     }
@@ -4036,17 +4457,18 @@ function simulateDrag(dt){
   // ---------- player run ----------
   if(S.pL&&!S.foul){
     const fin=S.P.fin!==null;
-    stepCar(p,stepIn(fin?0:inp.thr,fin?1:0,state.tcs,inp.analog),dt);lock(p,S.lanes[0]);
+    stepCar(p,stepIn(fin?0:inp.thr,fin?1:0,state.tcs,inp.analog),dt);lock(p,S.pz);
     dragTrack(S.P,p,S);
+    if(S.duel&&S.P.fin!==null&&!S.sentFin){S.sentFin=true;ddSend(S.duel.id,{k:'df',et:S.P.mark.et,f60:S.P.mark.f60,eighth:S.P.mark.eighth,trap:S.P.trap,rt:S.rt});}
     if(p.x>DRAG.xEnd){p.x=DRAG.xEnd;p.vx=0;}
   }
   // ---------- finish ----------
   if(!S.done){
     const pf=S.P.fin!==null,of=S.O.fin!==null;
     if(pf&&of)S.done=true;
-    else if(pf&&!of&&S.t-S.P.fin>7)S.done=true;
+    else if(pf&&!of&&S.t-S.P.fin>(S.duel?12:7))S.done=true;
     else if(of&&!pf&&S.t-S.O.fin>7&&S.pL)S.done=true;
-    else if(S.foul)S.done=true;
+    else if(S.foul||S.oFoul||S.aborted)S.done=true;
     if(S.done&&!S.endT)S.endT=S.t;
   }
   if(S.done&&!S.slip&&S.t-S.endT>(S.foul?.8:2.2))dragShowSlip();
@@ -4056,20 +4478,30 @@ function simulateDrag(dt){
 function dragShowSlip(){
   const S=state.drag;if(!S||S.slip)return;S.slip=true;
   const P=S.P,O=S.O,pdef=curDef();
-  let win=false,title,sub='';
+  let win=false,title,sub='',decided=true;
+  const DU=S.duel;
   if(S.foul){title='Red light!';sub='You left before the green. Disqualified.';}
+  else if(DU&&S.oFoul){win=true;title='You win!';sub=DU.name+' red-lighted.';}
+  else if(DU&&S.aborted&&P.fin===null){decided=false;title='Race cancelled';sub=DU.name+' left the strip.';}
+  else if(DU&&P.fin!==null){const OR=S.O.res;win=!OR||(S.rt+P.mark.et)<(OR.rt+OR.et);title=win?'You win!':'You lose';}
+  else if(DU){title='You lose';}
   else if(P.fin!==null&&(O.fin===null||P.fin<O.fin)){win=true;title='You win!';}
   else title='You lose';
   let prize=0;
-  save.drag.runs=(save.drag.runs||0)+1;
-  if(win){prize=dragPrize(S.tc,S.key,S.diff);save.money+=prize;save.drag.wins=(save.drag.wins||0)+1;}
+  if(decided)save.drag.runs=(save.drag.runs||0)+1;
+  if(win&&decided&&!DU){prize=dragPrize(S.tc,S.key,S.diff);save.money+=prize;}
+  if(win&&decided)save.drag.wins=(save.drag.wins||0)+1;
+  if(DU&&decided&&DU.stake){
+    if(win){prize=DU.stake;save.money+=prize;}
+    else{const pay=Math.min(save.money,DU.stake);save.money-=pay;sub+=(sub?' ':'')+'You paid '+$m(pay)+'.';}
+  }
   const bk=pdef.id+'|'+S.key;
   if(P.mark.et!==undefined&&(!save.drag.best[bk]||P.mark.et<save.drag.best[bk])){save.drag.best[bk]=P.mark.et;sub+=(sub?' ':'')+'New personal best!';}
-  if(win)sub+=(sub?' ':'')+'Prize '+$m(prize)+'.';
+  if(win&&prize)sub+=(sub?' ':'')+(DU?'Stake won ':'Prize ')+$m(prize)+'.';
   persist();
   const f=v=>v===undefined||v===null?'—':v.toFixed(3);
   const sp=R=>R.trap?Math.round(R.trap*3.6)+' km/h ('+Math.round(mph(R.trap))+' mph)':'—';
-  let h=`<tr><th></th><th>You</th><th>${esc(S.odef.name)}</th></tr>`;
+  let h=`<tr><th></th><th>You</th><th>${esc(DU?DU.name:S.odef.name)}</th></tr>`;
   h+=`<tr><td>Reaction</td><td>${f(S.rt)}</td><td>${f(S.oppRT)}</td></tr>`;
   h+=`<tr><td>60 ft</td><td>${f(P.mark.f60)}</td><td>${f(O.mark.f60)}</td></tr>`;
   if(S.D>250)h+=`<tr><td>1/8 mile</td><td>${f(P.mark.eighth)}</td><td>${f(O.mark.eighth)}</td></tr>`;
@@ -4107,6 +4539,7 @@ function updateDragHud(dt){
   setDragTree(L,S.foul);
   const p=player;let txt;
   if(S.phase==='stage')txt='Hold <b>BRAKE + GAS</b> to stage'+(S.held>0?'…':'');
+  else if(S.phase==='ready')txt='Staged. Waiting for <b>'+esc(S.duel?S.duel.name:'the other driver')+'</b>…';
   else if(S.foul)txt='<b class="bad">RED LIGHT</b>';
   else if(!S.pL){
     const r=Math.round(p.rpm*100),tag=p.rpm>=.55&&p.rpm<.88?'<span class="good">✓ launch window</span>':p.rpm>=.88?'<span class="bad">too high</span>':'rev higher';
@@ -4127,6 +4560,7 @@ function dragHtml(){
     <div class="t" style="margin-top:8px">Opponent</div><div class="r">${chip('diff','rookie','Rookie',sel.diff)}${chip('diff','pro','Pro',sel.diff)}${chip('diff','elite','Elite',sel.diff)}</div>
     <div class="s" style="margin-top:8px">Opponents drive class ${CLS[tc]} cars · win prize <span class="gold">${$m(dragPrize(tc,sel.key,sel.diff))}</span></div>
     <div class="r"><span class="sp"></span><button class="sbtn gold" data-act="dgo">Fast travel and race</button></div></div>`;
+  h+=dragDuelHtml();
   const rows=Object.keys(DDIST).map(k=>{const v=save.drag.best[cd.id+'|'+k];return `<div class="r"><span>${DNAME[k]}</span><span class="sp"></span><span class="${v?'gold':'s'}">${v?v.toFixed(3)+' s':'—'}</span></div>`;}).join('');
   h+=`<div class="item" style="cursor:default"><div class="t">Best times · ${esc(cd.name)}</div>${rows}<div class="s" style="margin-top:6px">${save.drag.wins||0} wins in ${save.drag.runs||0} runs</div></div>`;
   return h;
@@ -4134,9 +4568,13 @@ function dragHtml(){
 function dragAct(act,id){
   if(act==='dsel'){const p=id.split(':');if(p[0]==='dist')state.dragSel.key=p[1];else state.dragSel.diff=p[1];renderPhone();return true;}
   if(act==='dgo'){startDrag(state.dragSel.key,state.dragSel.diff);return true;}
+  if(act==='ddch'){ddChallenge(id);return true;}
+  if(act==='ddacc'){ddAccept();return true;}
+  if(act==='dddec'){ddDecline();return true;}
+  if(act==='ddst'){Net.ddStake=+id||0;renderPhone();return true;}
   return false;
 }
-$('dragAgain').onclick=()=>{if(state.drag)startDrag(state.drag.key,state.drag.diff);};
+$('dragAgain').onclick=()=>{if(!state.drag)return;if(state.drag.duel){returnFromDrag();toast('Challenge again from the Drag tab','');return;}startDrag(state.drag.key,state.drag.diff);};
 $('dragBack').onclick=returnFromDrag;
 
 /* ============ multiplayer (PeerJS · platform room · manual invite) ============ */
@@ -4328,6 +4766,7 @@ function netOnMsg(link,m){
     case 'g':netGo(m.go);if(Net.host)netBroadcast(m,link);break;
     case 'jb':case 'jj':case 'jl':case 'jp':case 'je':case 'jt':coOnMsg(m);if(Net.host)netBroadcast(m,link);break;
     case 'gf':if(m.to===Net.id)giftReceive(m);if(Net.host)netBroadcast(m,link);break;
+    case 'dd':if(m.to===Net.id)ddOnMsg(m);if(Net.host)netBroadcast(m,link);break;
     case 'w':Net.id=m.cid;netStatus('Connected to '+(m.name||'host'));break;
     case 'l':removeRemote(m.i);break;
   }
@@ -4539,8 +4978,114 @@ $('pbody').addEventListener('input',e=>{
 });
 
 
+/* ============ drag duels: race a friend head to head ============ */
+const DD={out:null,inc:null};
+Net.ddStake=0;
+function ddSend(to,m){
+  m=Object.assign({to,from:Net.id,fn:Net.name},m);
+  if(Net.mode==='room')Co.out.ddq.push(Object.assign({n:++Co.seq},m));
+  else if(Net.links&&Net.links.size){m.t='dd';netBroadcast(m);}
+}
+function ddRefresh(){if(state.phone&&(state.tab==='drag'||state.tab==='net'))renderPhone();}
+function ddChallenge(id){
+  const R=remotes.get(id);
+  if(!Net.mode||!Net.connected||!R){toast('That player is not connected','bad');return;}
+  if(state.mode!=='roam'){toast('Challenges are sent from the city','bad');return;}
+  if(R.mode!=='roam'){toast(R.name+' is busy right now','bad');return;}
+  const stake=Math.floor(Net.ddStake||0);
+  if(stake>save.money){toast('You do not have that much money','bad');return;}
+  const key=state.dragSel.key;
+  DD.out={to:id,name:R.name,key,stake,at:Date.now()};
+  ddSend(id,{k:'dc',key,stake});
+  toast('Challenge sent to '+R.name,'gold');
+  setTimeout(()=>{if(DD.out&&DD.out.to===id&&Date.now()-DD.out.at>=29000){DD.out=null;ddRefresh();}},30000);
+  renderPhone();
+}
+function ddAccept(){
+  const inc=DD.inc;
+  if(!inc||Date.now()-inc.at>45000){DD.inc=null;toast('That challenge expired','bad');renderPhone();return;}
+  if(state.mode!=='roam'){toast('Finish what you are doing first','bad');return;}
+  if(inc.stake>save.money){toast('You cannot cover the '+$m(inc.stake)+' stake','bad');return;}
+  DD.inc=null;
+  ddSend(inc.from,{k:'da'});
+  startDragDuel(inc.from,inc.key,inc.stake,1);
+}
+function ddDecline(){
+  const inc=DD.inc;DD.inc=null;
+  if(inc)ddSend(inc.from,{k:'dn'});
+  renderPhone();
+}
+function ddOnMsg(m){
+  if(!m||m.to!==Net.id||!m.from)return;
+  const S=state.drag;
+  switch(m.k){
+    case 'dc':{
+      if(state.mode!=='roam'){ddSend(m.from,{k:'dn',why:'busy'});return;}
+      const key=DDIST[m.key]?m.key:'quarter',stake=clamp(Math.floor(+m.stake||0),0,1e12);
+      DD.inc={from:m.from,name:String(m.fn||'A driver').slice(0,16),key,stake,at:Date.now()};
+      toast(DD.inc.name+' challenges you to a '+DNAME[key]+' drag race'+(stake?' for '+$m(stake):'')+'. Open the Drag tab (M).','gold');beep(880,.12);beep(1180,.12);
+      setTimeout(()=>{if(DD.inc&&Date.now()-DD.inc.at>=44000){DD.inc=null;ddRefresh();}},45000);
+      ddRefresh();return;}
+    case 'da':
+      if(DD.out&&DD.out.to===m.from){const o=DD.out;DD.out=null;startDragDuel(m.from,o.key,o.stake,0);}
+      return;
+    case 'dn':
+      if(DD.out&&DD.out.to===m.from){toast(DD.out.name+(m.why==='busy'?' is busy':' declined your challenge'),'bad');DD.out=null;ddRefresh();}
+      return;
+  }
+  if(!S||!S.duel||S.duel.id!==m.from)return;
+  if(m.k==='ds')S.oStaged=!!m.v;
+  else if(m.k==='dt'){S.amber=clamp(+m.amber||1.5,1,3);if(S.phase==='ready'){S.phase='tree';S.tt=0;}else S.pendingTree=true;}
+  else if(m.k==='df'){
+    if(m.foul){S.oFoul=true;}
+    else{S.O.res={et:+m.et||99,rt:+m.rt||0};S.O.mark={f60:m.f60,eighth:m.eighth,et:+m.et};S.O.trap=+m.trap||null;S.O.fin=S.t;S.oppRT=+m.rt||0;}
+  }
+  else if(m.k==='dx'&&!S.done){S.done=true;S.aborted=true;S.endT=S.t;toast(S.duel.name+' left the strip','bad');}
+}
+function startDragDuel(id,key,stake,lane){
+  const R=remotes.get(id);
+  if(!R||state.mode!=='roam')return;
+  if(fuelFrac()<.08){toast('Not enough fuel to race. Refuel first (F).','bad');ddSend(id,{k:'dx'});return;}
+  closePhone();persist();if(state.job)cancelJob(true);
+  const o=curOwned(),pdef=carById(o.id),odef=carById(R.carId);
+  clearCars();resetSkids();
+  const lanes=[DRAG.z-DRAG.laneW,DRAG.z+DRAG.laneW];
+  const c=makeCar(pdef,COLORS[o.color],true,'You',1);
+  c.x=DRAG.x0-pdef.wb/2;c.z=lanes[lane];c.h=Math.PI/2;c.auto=false;c.pmul=1;
+  const e=makeCar(odef,COLORS[R.colIdx]||COLORS[0],false,R.name,1);
+  e.x=DRAG.x0-odef.wb/2;e.z=lanes[1-lane];e.h=Math.PI/2;e.auto=false;e.pmul=1;e.net=R;
+  player=c;cars.push(c,e);
+  state.mode='drag';state.paused=false;
+  state.drag={key,diff:'duel',D:DDIST[key],odef,tc:pdef.cls,phase:'stage',t:0,held:0,tt:0,amber:1.5,tGreen:null,foul:false,pL:false,oL:false,
+    oppRT:null,oppGo:null,rt:null,launchTxt:'',lanes,pz:lanes[lane],oz:lanes[1-lane],
+    P:{t0:null,mark:{},fin:null,tA:null,trap:null},O:{t0:null,mark:{},fin:null,tA:null,trap:null},done:false,slip:false,endT:0,
+    duel:{id,name:R.name,stake,lane},oStaged:false,pendingTree:false,treeSent:false,sentFin:false,oFoul:false,aborted:false};
+  cam.h=Math.PI/2;cam.shake=0;
+  $('results').classList.add('hidden');$('pause').classList.add('hidden');$('dragSlip').classList.add('hidden');
+  setHud('drag');$('dragbox').classList.remove('hidden');setCount('');
+  toast('Drag duel vs '+R.name+' · '+DNAME[key]+(stake?' · stake '+$m(stake):''),'gold');
+}
+function dragDuelHtml(){
+  let h='';
+  if(DD.inc){
+    const i=DD.inc;
+    h+=`<div class="item" style="cursor:default"><div class="t">\ud83c\udfc1 ${esc(i.name)} challenges you</div><div class="s">${DNAME[i.key]}${i.stake?' · stake '+$m(i.stake):' · no stake'}</div>
+      <div class="r"><span class="sp"></span><button class="sbtn ghost" data-act="dddec">Decline</button><button class="sbtn gold" data-act="ddacc">Accept</button></div></div>`;
+  }
+  if(!Net.connected){
+    return h+`<div class="item" style="cursor:default"><div class="t">Race a friend</div><div class="s">Connect in the Online tab to challenge friends to a head-to-head drag race.</div></div>`;
+  }
+  const stakes=[0,10000,100000,1000000,10000000].map(v=>`<button class="sbtn ${(Net.ddStake||0)===v?'':'ghost'}" data-act="ddst" data-id="${v}">${v?$m(v):'No stake'}</button>`).join('');
+  const list=Array.from(remotes.values());
+  let rows=list.map(R=>{const ok=R.mode==='roam';return `<div class="r"><span>${esc(R.name)}<span class="s"> &middot; ${esc(carById(R.carId).name)}</span></span><span class="sp"></span><button class="sbtn ${ok?'gold':'ghost'}" data-act="ddch" data-id="${esc(R.id)}"${ok?'':' disabled'}>${ok?'Challenge':'Busy'}</button></div>`;}).join('');
+  if(!rows)rows='<div class="s">Nobody else is connected yet.</div>';
+  h+=`<div class="item" style="cursor:default"><div class="t">Race a friend</div><div class="s">Head to head in the other lane. Uses the distance chosen above. The winner takes the stake.</div>
+    <div class="r" style="flex-wrap:wrap">${stakes}</div>${rows}${DD.out?`<div class="s" style="margin-top:6px">Waiting for ${esc(DD.out.name)} to answer…</div>`:''}</div>`;
+  return h;
+}
+
 /* ============ co-op jobs: friends join your pizza / taxi / courier / police job ============ */
-const Co={role:null,leaderId:null,members:new Set(),offers:{},out:{jb:null,jpq:[],jtq:[],gfq:[]},seq:0,lastOut:0,lastN:{},npcM:null,chefM:null,susM:null};
+const Co={role:null,leaderId:null,members:new Set(),offers:{},out:{jb:null,jpq:[],jtq:[],gfq:[],ddq:[]},seq:0,lastOut:0,lastN:{},npcM:null,chefM:null,susM:null};
 const nameOf=id=>{const R=remotes.get(id);return R&&R.name?R.name:'A friend';};
 function coTeamCount(){
   if(Co.role==='leader')return 1+Co.members.size;
@@ -4562,7 +5107,7 @@ function coSend(msg){
 }
 function jtoast(text,cls){toast(text,cls);if(Co.role==='leader')coSend({t:'jt',x:text});}
 function coPresence(){
-  return {jb:Co.role==='leader'?Co.out.jb:null,jj:Co.role==='joiner'?Co.leaderId:null,jpq:Co.out.jpq.slice(-6),jtq:Co.out.jtq.slice(-6),gfq:Co.out.gfq.slice(-6)};
+  return {jb:Co.role==='leader'?Co.out.jb:null,jj:Co.role==='joiner'?Co.leaderId:null,jpq:Co.out.jpq.slice(-6),jtq:Co.out.jtq.slice(-6),gfq:Co.out.gfq.slice(-6),ddq:Co.out.ddq.slice(-8)};
 }
 function coBuild(J){
   const n=J.npc&&!J.npc.dead?J.npc:null,S=J.suspect;
@@ -4714,6 +5259,7 @@ function coOnPeer(id,pr){
   }
   if(Array.isArray(pr.jpq))for(const e of pr.jpq){if(e&&e.to===Net.id&&(Co.lastN['p'+id]||0)<e.n){Co.lastN['p'+id]=e.n;coCredit(e.amt,e.msg);}}
   if(Array.isArray(pr.gfq))for(const e of pr.gfq){if(e&&e.to===Net.id&&(Co.lastN['g'+id]||0)<e.n){Co.lastN['g'+id]=e.n;giftReceive(e);}}
+  if(Array.isArray(pr.ddq))for(const e of pr.ddq){if(e&&e.to===Net.id&&(Co.lastN['d'+id]||0)<e.n){Co.lastN['d'+id]=e.n;ddOnMsg(e);}}
   if(Array.isArray(pr.jtq)&&Co.role==='joiner'&&Co.leaderId===id)for(const e of pr.jtq){if(e&&(Co.lastN['t'+id]||0)<e.n){Co.lastN['t'+id]=e.n;toast(e.x,'');}}
 }
 function coOffersHtml(){
@@ -4814,13 +5360,28 @@ function ownerTry(pw){
   Owner.wrong++;if(Owner.wrong>=3){Owner.lockUntil=Date.now()+15000;Owner.wrong=0;}
   toast('Wrong password','bad');return false;
 }
+
+function parseAmt(s){
+  const m=String(s||'').replace(/[$,\s]/g,'').match(/^(\d*\.?\d+)([kmbt]?)$/i);
+  if(!m)return 0;
+  const mult={k:1e3,m:1e6,b:1e9,t:1e12}[(m[2]||'').toLowerCase()]||1;
+  return Math.floor(parseFloat(m[1])*mult);
+}
+const OWNER_ADD=[1e6,1e9,1e11,1e12,1e13];
+function ownerQuickHtml(){
+  const add=OWNER_ADD.map(v=>`<button class="sbtn ghost" data-act="oadd" data-id="${v}">+${$m(v)}</button>`).join('');
+  return `<div class="item" style="cursor:default"><div class="t">\ud83d\udd11 Owner: add money<span class="sp"></span><span class="gold">${Owner.inf?'$\u221e':$m(save.money)}</span></div>
+    <div class="r" style="flex-wrap:wrap">${add}</div>
+    <div class="r"><input class="inp" data-in="ownerAmt" placeholder="any amount, e.g. 5T, 250B, 12000000" autocomplete="off" value="${esc(Net.ui.ownerAmt||'')}"><button class="sbtn gold" data-act="oaddc">Add</button></div></div>`;
+}
 function ownerHtml(){
   if(!Owner.on)return `<div class="item" style="cursor:default"><div class="t">🔑 Owner</div><div class="s">Enter the owner password to unlock the money tools.</div><div class="r"><input class="inp" type="password" data-in="ownerPw" placeholder="owner password" autocomplete="off" value=""><button class="sbtn" data-act="oun">Unlock</button></div></div>`;
-  const add=[100000,1000000,100000000].map(v=>`<button class="sbtn ghost" data-act="oadd" data-id="${v}">+${$m(v)}</button>`).join('');
+  const add=[100000,1000000,100000000,1e9,1e11,1e12,1e13].map(v=>`<button class="sbtn ghost" data-act="oadd" data-id="${v}">+${$m(v)}</button>`).join('');
   return `<div class="item" style="cursor:default"><div class="t">🔑 Owner mode<span class="sp"></span><span class="good">unlocked</span></div>
     <div class="r"><span>Infinite coins</span><span class="sp"></span><button class="sbtn ${Owner.inf?'gold':'ghost'}" data-act="oinf">${Owner.inf?'On':'Off'}</button></div>
-    <div class="s">While on, your balance is kept at $1,000,000,000 or more.</div>
-    <div class="r">${add}</div>
+    <div class="s">While on, your balance is kept at $10,000,000,000,000 or more.</div>
+    <div class="r" style="flex-wrap:wrap">${add}</div>
+    <div class="r"><input class="inp" data-in="ownerAmt" placeholder="any amount, e.g. 5T, 250B" autocomplete="off" value="${esc(Net.ui.ownerAmt||'')}"><button class="sbtn gold" data-act="oaddc">Add</button></div>
     <div class="r"><input class="inp" type="password" data-in="ownerNew" placeholder="new owner password (6+ characters)" autocomplete="off" value=""><button class="sbtn ghost" data-act="opw">Change</button></div>
     <div class="s">A changed password is stored on this device only.</div>
     <div class="r"><span class="sp"></span><button class="sbtn ghost" data-act="olock">Lock owner mode</button></div></div>`;
@@ -4829,9 +5390,10 @@ function ownerAct(act,id){
   if(act==='oun'){ownerTry(Net.ui.ownerPw);Net.ui.ownerPw='';renderPhone();return true;}
   if(!act||act.charAt(0)!=='o')return false;
   if(act==='olock'){Owner.on=false;Owner.inf=false;lastMoney=-1;toast('Owner mode locked','');renderPhone();return true;}
-  if(!Owner.on)return act==='oinf'||act==='oadd'||act==='opw';
-  if(act==='oinf'){Owner.inf=!Owner.inf;if(Owner.inf&&save.money<1e9)save.money=1e9;lastMoney=-1;toast('Infinite coins '+(Owner.inf?'on':'off'),'gold');persist();renderPhone();return true;}
+  if(!Owner.on)return act==='oinf'||act==='oadd'||act==='oaddc'||act==='opw';
+  if(act==='oinf'){Owner.inf=!Owner.inf;if(Owner.inf&&save.money<1e13)save.money=1e13;lastMoney=-1;toast('Infinite coins '+(Owner.inf?'on':'off'),'gold');persist();renderPhone();return true;}
   if(act==='oadd'){const v=Math.floor(+id);if(v>0){save.money=Math.min(9e15,save.money+v);lastMoney=-1;persist();toast('Added '+$m(v),'gold');}renderPhone();return true;}
+  if(act==='oaddc'){const v=parseAmt(Net.ui.ownerAmt);if(v>0){save.money=Math.min(9e15,save.money+v);lastMoney=-1;persist();toast('Added '+$m(v),'gold');}else toast('Enter an amount like 5T, 250B or 1000000','bad');renderPhone();return true;}
   if(act==='opw'){const np=String(Net.ui.ownerNew||'');if(np.length<6){toast('Use at least 6 characters','bad');}else{try{localStorage.setItem('apexOwnerHash',sha256('apex-owner:'+np));toast('Owner password changed on this device','good');}catch(e){toast('Could not save the new password','bad');}Net.ui.ownerNew='';}renderPhone();return true;}
   return false;
 }
@@ -4839,10 +5401,10 @@ function ownerAct(act,id){
 
 /* ============ fuel: tanks, consumption and gas stations (paid with coins) ============ */
 const FUEL_K=20;                                   // game-time compression: a tank lasts roughly 20 minutes of driving
-const FUEL_CONS=[6,7,9,11,15,18];                  // litres per 100 km by class
+const FUEL_CONS=[6,7,9,11,14,16,18,20];                  // litres per 100 km by class
 const fuelEV=d=>!!d.elec;
 function fuelCap(d){
-  const base=[38,45,60,70,80,90][d.cls]||50;
+  const base=[38,45,60,70,80,90,95,100][d.cls]||50;
   const mod={suv:1.2,pickup:1.2,van:1.25,jeep:1.1,kei:.8,hatch:.88,lmp:1.1}[d.body]||1;
   return Math.round(base*mod*(fuelEV(d)?.9:1));
 }
@@ -4926,12 +5488,12 @@ function buildPumps(x,z){
   cityGroup.add(g);addSolid(x-1.1,z,.6,.5);addSolid(x+1.1,z,.6,.5);
 }
 function fuelMarkersInit(){
-  const sites=[[6,6],[11,5],[3,6],[7,9],[9,12],[5,12],[2,9]].map(s=>[RL[s[0]],RL[s[1]]]).concat([[-1200,30],[1300,30]]);
+  const sites=[[6,6],[11,5],[3,6],[7,9],[9,12],[5,12],[2,9]].map(s=>[RL[GI(s[0])],RL[GI(s[1])]]).concat([[-(HC+230),30],[HC+230,30]]);
   sites.forEach((s,i)=>{addMarker('fuel',s[0],s[1],'Gas station','#34d399',null);buildPumps(s[0]+(i<7?15:6),s[1]+(i<7?15:0));});
 }
 
 /* ============ boot ============ */
-safe('city',()=>{cityBuild();markersInit();jobMarkersInit();dragMarkerInit();fuelMarkersInit();trafficInit(30);worldBuild();});
+safe('city',()=>{cityBuild();markersInit();jobMarkersInit();dragMarkerInit();fuelMarkersInit();trafficInit(Math.round(30*GS*GS*.8));worldBuild();});
 setupRoam(-200,6,Math.PI/2);
 if(JOIN){$('startBtn').textContent='Drive and join your friend';}
 applyTimeOfDay(state.tod,true);
